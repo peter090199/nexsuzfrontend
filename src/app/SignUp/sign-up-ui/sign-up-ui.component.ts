@@ -7,6 +7,7 @@ import { TermsModalComponent } from 'src/app/TermsModal/terms-modal/terms-modal.
 import { PrivacyComponent } from 'src/app/TermsModal/privacy/privacy.component';
 import { ActivatedRoute, Route, Router } from '@angular/router';
 import { AbstractControl, ValidationErrors } from '@angular/forms';
+import { PostAuthRedirectService } from 'src/app/services/Jobs/post-auth-redirect.service';
 
 @Component({
   selector: 'app-sign-up-ui',
@@ -26,6 +27,12 @@ export class SignUpUIComponent implements OnInit {
     individual: { role: 'DEF-USERS', title: 'Individual account', icon: 'person', blurb: 'For job seekers and professionals: build your profile and CV, apply to jobs and grow your network.' },
     company: { role: 'DEF-CLIENT', title: 'Company account', icon: 'business_center', blurb: 'For recruiters and employers: post jobs, review candidates and hire.' },
   };
+
+  /** 0 = Individual, 1 = Company; ?role=individual|company picks it (the public job flow sends role=individual) */
+  selectedTab = 0;
+  /** where to go after signing in, e.g. "/jobs/<slug>/apply" (?redirect= or the older ?returnUrl=) */
+  redirectUrl: string | null = null;
+  get isJobRedirect(): boolean { return !!this.redirectUrl && this.redirectUrl.startsWith('/jobs/'); }
 
   selectedOption: string | undefined;
   professions: { label: string, value: string }[] = [];
@@ -141,7 +148,8 @@ export class SignUpUIComponent implements OnInit {
     private notifyService: NotificationsService,
     private dialog: MatDialog,
     private router: Router,
-    private activatedRoute: ActivatedRoute
+    private activatedRoute: ActivatedRoute,
+    private postAuth: PostAuthRedirectService
   ) {
     this.countryCodes + this.contactno;
   }
@@ -176,6 +184,16 @@ export class SignUpUIComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    const qp = this.activatedRoute.snapshot.queryParamMap;
+    const role = (qp.get('role') || '').toLowerCase();
+    this.selectedTab = role === 'company' || role === 'client' ? 1 : 0;
+    const asked = qp.get('redirect') || qp.get('returnUrl');
+    if (PostAuthRedirectService.isSafe(asked)) {
+      this.redirectUrl = asked;
+      // the activation link opens in a new tab without this address: remember it for after sign-in
+      if (asked.startsWith('/jobs/')) { this.postAuth.remember(asked); }
+    }
+
     this.userForm = this.fb.group({
       profession: new FormControl('', Validators.required),
       email: new FormControl('', [Validators.required, Validators.email]),
@@ -335,9 +353,9 @@ export class SignUpUIComponent implements OnInit {
               this.isLoadingIndividual = false;
               this.notifyService.toastPopUp(res.message);
               this.userForm.reset();
-              const returnUrl = this.activatedRoute.snapshot.queryParamMap.get('returnUrl');
-              if (returnUrl && returnUrl.startsWith('/')) {
-                this.router.navigate(['/signin'], { queryParams: { returnUrl } });
+              if (this.redirectUrl) {
+                // verify the email (link in the inbox), then sign in: the sign-in page sends them on to redirectUrl
+                this.router.navigate(['/signin'], { queryParams: this.isJobRedirect ? { redirect: this.redirectUrl } : { returnUrl: this.redirectUrl } });
               } else {
                 this.goToHome();
               }

@@ -1,0 +1,46 @@
+<div class="sj" role="document">
+  <header class="sj-head">
+    <h2 mat-dialog-title id="sj-title">Share this job</h2>
+    <button mat-icon-button type="button" class="sj-x" (click)="close()" aria-label="Close share popup">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <div class="sj-job">
+    <mat-icon aria-hidden="true">work</mat-icon>
+    <div>
+      <strong>{{ data.title }}</strong>
+      <span *ngIf="data.company">{{ data.company }}</span>
+    </div>
+  </div>
+
+  <label class="sj-label" for="sj-link">Job link</label>
+  <div class="sj-link-row">
+    <input #linkInput id="sj-link" class="sj-link" type="text" readonly [value]="data.url" (focus)="selectLink($event)"
+      aria-describedby="sj-status">
+    <button mat-flat-button color="primary" type="button" class="sj-copy" (click)="copy()" cdkFocusInitial>
+      <mat-icon>{{ copyState === 'copied' ? 'check' : 'content_copy' }}</mat-icon>
+      {{ copyState === 'copied' ? 'Copied' : 'Copy link' }}
+    </button>
+  </div>
+  <p id="sj-status" class="sj-status" aria-live="polite">
+    <span *ngIf="copyState === 'copied'" class="ok"><mat-icon inline>check_circle</mat-icon> Link copied successfully</span>
+    <span *ngIf="copyState === 'manual'" class="warn">Your browser blocked copying. The link is selected: press Ctrl+C (or long-press) to copy it.</span>
+  </p>
+
+  <p class="sj-label">Share to</p>
+  <div class="sj-targets">
+    <a class="sj-target" [href]="facebookUrl" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook (opens a new window)">
+      <span class="sj-ico fb"><i class="fab fa-facebook-f" aria-hidden="true"></i></span>Facebook
+    </a>
+    <a class="sj-target" *ngIf="messengerUrl as m" [href]="m" target="_blank" rel="noopener noreferrer" aria-label="Share on Messenger">
+      <span class="sj-ico ms"><i class="fab fa-facebook-messenger" aria-hidden="true"></i></span>Messenger
+    </a>
+    <a class="sj-target" [href]="emailUrl" aria-label="Share by email">
+      <span class="sj-ico em"><mat-icon>mail</mat-icon></span>Email
+    </a>
+    <button type="button" class="sj-target" *ngIf="canNativeShare" (click)="nativeShare()" aria-label="More sharing options">
+      <span class="sj-ico more"><mat-icon>ios_share</mat-icon></span>More
+    </button>
+  </div>
+</div>

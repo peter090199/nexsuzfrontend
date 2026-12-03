@@ -5,7 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { filter } from 'rxjs/operators';
 import { FALLBACK_LANGUAGE } from './language.service';
 
-const PUBLIC_PATHS = /^\/($|signin|signup|clientsignup|forgetpassword|reset-password|activation|homepage)/;
+const PUBLIC_PATHS = /^\/($|signin|signup|register|clientsignup|forgetpassword|reset-password|activation|homepage)/;
 /** signed-in screens whose own texts have web_ keys; anything people typed there is marked data-no-translate */
 const SIGNED_IN_PATHS = /^\/DEF-(USERS|CLIENT|MASTERADMIN|ADMIN)\/(admin-dashboard|client-dashboard|home|settings|network|vacancies|posting-job|candidates|interviews|reports|contactinquiries|user|recommended-jobs\/[^/]+|message|profile(\/[^/]+)?|client_profile\/[^/]+|dashboard|my-applications)\/?$/;
 const ATTRIBUTES = ['placeholder', 'title', 'aria-label', 'alt'];

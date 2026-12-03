@@ -1,0 +1,225 @@
+<div class="pj">
+  <!-- ============ top bar ============ -->
+  <header class="pj-bar">
+    <div class="pj-bar-in">
+      <a routerLink="/" class="pj-brand" aria-label="Nexsuz home">
+        <img src="assets/images/logo2.png" alt="" (error)="$any($event.target).style.display='none'"> Nexsuz
+      </a>
+      <nav class="pj-bar-nav" aria-label="Site">
+        <a routerLink="/" fragment="jobs-section">Find jobs</a>
+        <ng-container *ngIf="!isLoggedIn">
+          <a [routerLink]="['/signin']" [queryParams]="{ redirect: '/jobs/' + (job?.slug || '') }" class="pj-link">Sign in</a>
+          <a routerLink="/register" [queryParams]="{ role: 'company' }" class="pj-link hide-sm">Employers / Post job</a>
+        </ng-container>
+        <a *ngIf="isLoggedIn" [routerLink]="dashboardLink" class="pj-link">My dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="pj-main">
+    <a class="pj-back" routerLink="/" fragment="jobs-section"><mat-icon>arrow_back</mat-icon> All jobs</a>
+
+    <!-- loading -->
+    <div class="pj-card pj-skel" *ngIf="loading" aria-busy="true" aria-label="Loading job">
+      <div class="sk sk-logo"></div><div class="sk sk-l"></div><div class="sk sk-m"></div><div class="sk sk-s"></div>
+    </div>
+
+    <!-- not found / closed -->
+    <section class="pj-card pj-state" *ngIf="!loading && notFound" role="alert">
+      <mat-icon>work_off</mat-icon>
+      <h1>This job is no longer available</h1>
+      <p>It may have been filled, closed, or its application deadline has passed.</p>
+      <a mat-flat-button color="primary" routerLink="/" fragment="jobs-section">Browse open jobs</a>
+    </section>
+
+    <section class="pj-card pj-state" *ngIf="!loading && loadError" role="alert">
+      <mat-icon>cloud_off</mat-icon>
+      <h1>We couldn't load this job</h1>
+      <p>Please check your connection and try again.</p>
+      <button mat-flat-button color="primary" type="button" (click)="load()">Try again</button>
+    </section>
+
+    <div class="pj-grid" *ngIf="!loading && job">
+      <!-- ============ main column ============ -->
+      <article class="pj-col">
+        <section class="pj-card pj-head">
+          <div class="pj-head-top">
+            <img class="pj-logo" [src]="job.job_image || placeholderImg" (error)="imgError($event)" [alt]="(job.company || 'Company') + ' logo'">
+            <div class="pj-head-text">
+              <h1>{{ job.job_name }}</h1>
+              <p class="pj-company">
+                <a *ngIf="job.company_info.key; else plainCompany" class="pj-company-link" [routerLink]="['/companies', job.company_info.key]">{{ job.company || 'View company' }}</a>
+                <ng-template #plainCompany>{{ job.company || 'Company not specified' }}</ng-template>
+              </p>
+              <p class="pj-loc" *ngIf="job.location"><mat-icon inline>place</mat-icon> {{ job.location }}</p>
+            </div>
+          </div>
+
+          <ul class="pj-chips" aria-label="Job highlights">
+            <li *ngIf="salary(job) as s" class="chip-salary"><mat-icon inline>payments</mat-icon> {{ s }}</li>
+            <li *ngIf="job.employment_type"><mat-icon inline>work</mat-icon> {{ job.employment_type }}</li>
+            <li *ngIf="arrangement(job.work_type) as a"><mat-icon inline>home_work</mat-icon> {{ a }}</li>
+            <li *ngIf="job.experience_level"><mat-icon inline>trending_up</mat-icon> {{ job.experience_level }}</li>
+          </ul>
+
+          <p class="pj-posted">
+            Posted {{ postedAgo(job.created_at) | lowercase }}
+            <ng-container *ngIf="job.application_deadline"> · Apply by {{ job.application_deadline | date:'mediumDate' }}</ng-container>
+          </p>
+
+          <div class="pj-actions">
+            <ng-container *ngTemplateOutlet="applyButton"></ng-container>
+            <button mat-stroked-button type="button" class="pj-icon-btn" (click)="toggleSave()" [disabled]="saving || isEmployerOrAdmin"
+              [attr.aria-pressed]="saved" [attr.aria-label]="saved ? 'Remove from saved jobs' : 'Save job'"
+              [matTooltip]="isEmployerOrAdmin ? 'Only job seekers can save jobs' : (saved ? 'Saved' : 'Save job')">
+              <mat-icon>{{ saved ? 'bookmark' : 'bookmark_border' }}</mat-icon>
+            </button>
+            <button mat-stroked-button type="button" class="pj-share-btn" (click)="share()" aria-label="Share job" aria-haspopup="dialog">
+              <mat-icon>share</mat-icon> Share job
+            </button>
+          </div>
+
+          <p class="pj-note" *ngIf="isEmployerOrAdmin" role="note">
+            <mat-icon inline>info</mat-icon>
+            You're signed in with an employer or administrator account. Only Individual / Job Seeker accounts can apply for jobs.
+          </p>
+          <p class="pj-note warn" *ngIf="!job.accepting_applications" role="note">
+            <mat-icon inline>block</mat-icon> {{ job.closed_reason || 'This job is not accepting applications.' }}
+          </p>
+          <p class="pj-note ok" *ngIf="applied" role="status">
+            <mat-icon inline>check_circle</mat-icon> You applied for this job.
+            <a routerLink="/DEF-USERS/my-applications">View your applications</a>
+          </p>
+        </section>
+
+        <section class="pj-card pj-body">
+          <ng-container *ngIf="job.job_about">
+            <h2>About the job</h2>
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: block(job.job_about) }"></ng-container>
+          </ng-container>
+
+          <ng-container *ngIf="job.job_description">
+            <h2>Responsibilities</h2>
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: block(job.job_description) }"></ng-container>
+          </ng-container>
+
+          <ng-container *ngIf="job.qualification">
+            <h2>Qualifications</h2>
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: block(job.qualification) }"></ng-container>
+          </ng-container>
+
+          <ng-container *ngIf="job.preferred_qualifications">
+            <h2>Preferred qualifications</h2>
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: block(job.preferred_qualifications) }"></ng-container>
+          </ng-container>
+
+          <ng-container *ngIf="job.required_skills.length">
+            <h2>Skills required</h2>
+            <ul class="pj-skills"><li *ngFor="let s of job.required_skills">{{ s }}</li></ul>
+          </ng-container>
+
+          <ng-container *ngIf="job.education">
+            <h2>Education</h2>
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: block(job.education) }"></ng-container>
+          </ng-container>
+
+          <ng-container *ngIf="job.benefits">
+            <h2>Benefits</h2>
+            <ng-container *ngTemplateOutlet="text; context: { $implicit: block(job.benefits) }"></ng-container>
+          </ng-container>
+
+          <ng-container *ngIf="job.questions_count || job.allow_cv">
+            <h2>How to apply</h2>
+            <ul>
+              <li *ngIf="job.allow_cv">Attach your CV / resume (PDF).</li>
+              <li *ngIf="job.questions_count">Answer {{ job.questions_count }} screening question{{ job.questions_count === 1 ? '' : 's' }} from the employer.</li>
+              <li>Review your details, then submit. You can follow its status in My Applications.</li>
+            </ul>
+          </ng-container>
+
+          <div class="pj-body-apply">
+            <ng-container *ngTemplateOutlet="applyButton"></ng-container>
+            <button mat-stroked-button type="button" class="pj-share-btn" (click)="share()" aria-haspopup="dialog">
+              <mat-icon>share</mat-icon> Share job
+            </button>
+          </div>
+        </section>
+      </article>
+
+      <!-- ============ sidebar ============ -->
+      <aside class="pj-side" aria-label="Job summary and company">
+        <section class="pj-card">
+          <h2>Job summary</h2>
+          <dl class="pj-dl">
+            <ng-container *ngIf="salary(job) as s"><dt>Salary</dt><dd>{{ s }}</dd></ng-container>
+            <ng-container *ngIf="job.employment_type"><dt>Employment type</dt><dd>{{ job.employment_type }}</dd></ng-container>
+            <ng-container *ngIf="arrangement(job.work_type) as a"><dt>Work arrangement</dt><dd>{{ a }}<span class="muted" *ngIf="a !== job.work_type"> ({{ job.work_type }})</span></dd></ng-container>
+            <ng-container *ngIf="job.experience_level"><dt>Experience</dt><dd>{{ job.experience_level }}</dd></ng-container>
+            <ng-container *ngIf="job.job_position"><dt>Position</dt><dd>{{ job.job_position }}</dd></ng-container>
+            <ng-container *ngIf="job.vacancies"><dt>Vacancies</dt><dd>{{ job.vacancies }}</dd></ng-container>
+            <ng-container *ngIf="job.location"><dt>Location</dt><dd>{{ job.location }}</dd></ng-container>
+            <ng-container *ngIf="job.created_at"><dt>Date posted</dt><dd>{{ job.created_at.replace(' ', 'T') | date:'mediumDate' }}</dd></ng-container>
+            <ng-container *ngIf="job.application_deadline"><dt>Application deadline</dt><dd>{{ job.application_deadline | date:'mediumDate' }}</dd></ng-container>
+            <dt>Job reference</dt><dd>{{ job.transNo }}</dd>
+          </dl>
+          <button type="button" class="pj-share-link" (click)="share()" aria-haspopup="dialog">
+            <mat-icon inline>share</mat-icon> Share this job
+          </button>
+        </section>
+
+        <section class="pj-card pj-company-card">
+          <h2>About the company</h2>
+          <div class="pj-company-row">
+            <img [src]="job.company_info.logo || placeholderImg" (error)="imgError($event)" alt="">
+            <div>
+              <strong>{{ job.company_info.name || 'Company not specified' }}</strong>
+              <p class="muted" *ngIf="job.company_info.location">{{ job.company_info.location }}</p>
+            </div>
+          </div>
+          <p class="muted">{{ job.company_info.open_jobs }} open job{{ job.company_info.open_jobs === 1 ? '' : 's' }} on Nexsuz</p>
+          <a *ngIf="job.company_info.key" mat-stroked-button class="pj-company-btn" [routerLink]="['/companies', job.company_info.key]">
+            View company page
+          </a>
+        </section>
+      </aside>
+    </div>
+
+    <!-- ============ related jobs ============ -->
+    <section class="pj-related" *ngIf="!loading && job && related.length" aria-labelledby="related-h">
+      <h2 id="related-h">Similar jobs</h2>
+      <div class="pj-related-grid">
+        <a class="pj-card pj-mini" *ngFor="let r of related" [routerLink]="['/jobs', r.slug]">
+          <img [src]="r.job_image || placeholderImg" (error)="imgError($event)" alt="">
+          <div>
+            <h3>{{ r.job_name }}</h3>
+            <p>{{ r.company }}<ng-container *ngIf="r.location"> · {{ r.location }}</ng-container></p>
+            <p class="muted">
+              <ng-container *ngIf="r.employment_type">{{ r.employment_type }} · </ng-container>{{ postedAgo(r.created_at) }}
+            </p>
+            <p class="pj-mini-salary" *ngIf="salary(r) as s">{{ s }}</p>
+          </div>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============ mobile sticky apply ============ -->
+  <div class="pj-sticky" *ngIf="job && showStickyApply && !isEmployerOrAdmin" role="region" aria-label="Apply">
+    <div class="pj-sticky-text"><strong>{{ job.job_name }}</strong><span>{{ job.company }}</span></div>
+    <ng-container *ngTemplateOutlet="applyButton"></ng-container>
+  </div>
+</div>
+
+<!-- the one Apply button, in every place it appears -->
+<ng-template #applyButton>
+  <button mat-flat-button color="primary" type="button" class="pj-apply" (click)="apply()" [disabled]="!canApply">
+    <ng-container *ngIf="applied">Applied <mat-icon inline>check</mat-icon></ng-container>
+    <ng-container *ngIf="!applied && job?.accepting_applications">Apply now</ng-container>
+    <ng-container *ngIf="!applied && !job?.accepting_applications">Applications closed</ng-container>
+  </button>
+</ng-template>
+
+<ng-template #text let-b>
+  <ul *ngIf="b.bullets.length"><li *ngFor="let l of b.bullets">{{ l }}</li></ul>
+  <p *ngFor="let p of b.paragraphs">{{ p }}</p>
+</ng-template>

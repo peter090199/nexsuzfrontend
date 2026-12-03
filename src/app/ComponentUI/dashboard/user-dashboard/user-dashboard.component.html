@@ -5,7 +5,7 @@
       <p>Your job search at a glance.</p>
     </div>
     <nav class="ud-links" aria-label="Quick links">
-      <a mat-flat-button routerLink="../jobs"><mat-icon>travel_explore</mat-icon> Browse Jobs</a>
+      <a mat-flat-button routerLink="../search" [queryParams]="{ type: 'jobs' }"><mat-icon>travel_explore</mat-icon> Browse Jobs</a>
       <a mat-stroked-button routerLink="../my-applications"><mat-icon>work_history</mat-icon> My Job Applications</a>
     </nav>
   </header>
@@ -33,7 +33,7 @@
       <mat-icon>work_outline</mat-icon>
       <strong>You haven't applied for any jobs yet</strong>
       <span>Find a job you like and apply. Its progress will show up here.</span>
-      <a mat-flat-button color="primary" routerLink="../jobs"><mat-icon>search</mat-icon> Browse Jobs</a>
+      <a mat-flat-button color="primary" routerLink="../search" [queryParams]="{ type: 'jobs' }"><mat-icon>search</mat-icon> Browse Jobs</a>
     </div>
 
     <div class="ud-grid" *ngIf="total">

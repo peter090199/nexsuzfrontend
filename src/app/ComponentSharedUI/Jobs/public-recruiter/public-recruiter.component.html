@@ -1,0 +1,105 @@
+<div class="pj">
+  <header class="pj-bar">
+    <div class="pj-bar-in">
+      <a routerLink="/" class="pj-brand" aria-label="Nexsuz home">
+        <img src="assets/images/logo2.png" alt="" (error)="$any($event.target).style.display='none'"> Nexsuz
+      </a>
+      <nav class="pj-bar-nav" aria-label="Site">
+        <a routerLink="/" fragment="jobs-section">Find jobs</a>
+        <a *ngIf="!isLoggedIn" routerLink="/signin" class="pj-link">Sign in</a>
+        <a *ngIf="isLoggedIn" [routerLink]="dashboardLink" class="pj-link">My dashboard</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="pj-main">
+    <a class="pj-back" routerLink="/" fragment="jobs-section"><mat-icon>arrow_back</mat-icon> All jobs</a>
+
+    <div class="pj-card pj-skel" *ngIf="loading" aria-busy="true" aria-label="Loading company">
+      <div class="sk sk-logo"></div><div class="sk sk-l"></div><div class="sk sk-m"></div>
+    </div>
+
+    <section class="pj-card pj-state" *ngIf="!loading && notFound" role="alert">
+      <mat-icon>domain_disabled</mat-icon>
+      <h1>This company page is not available</h1>
+      <p>The company may have no open jobs right now.</p>
+      <a mat-flat-button color="primary" routerLink="/" fragment="jobs-section">Browse open jobs</a>
+    </section>
+
+    <section class="pj-card pj-state" *ngIf="!loading && loadError" role="alert">
+      <mat-icon>cloud_off</mat-icon>
+      <h1>We couldn't load this company</h1>
+      <p>Please check your connection and try again.</p>
+      <button mat-flat-button color="primary" type="button" (click)="load()">Try again</button>
+    </section>
+
+    <ng-container *ngIf="!loading && company">
+      <section class="pj-card pr-head">
+        <div class="pr-cover" aria-hidden="true"></div>
+        <div class="pr-id">
+          <img class="pr-logo" [src]="company.logo || placeholderImg" (error)="imgError($event)" [alt]="company.name + ' logo'">
+          <div class="pr-id-text">
+            <h1>{{ company.name }}</h1>
+            <p class="pj-loc">
+              <ng-container *ngIf="company.industry">{{ company.industry }}</ng-container>
+              <ng-container *ngIf="company.industry && company.location"> · </ng-container>
+              <ng-container *ngIf="company.location"><mat-icon inline>place</mat-icon> {{ company.location }}</ng-container>
+            </p>
+            <p class="pr-meta">{{ company.open_jobs }} open job{{ company.open_jobs === 1 ? '' : 's' }}</p>
+          </div>
+        </div>
+      </section>
+
+      <div class="pj-grid">
+        <div class="pj-col">
+          <section class="pj-card pj-body" *ngIf="company.about">
+            <h2>About {{ company.name }}</h2>
+            <p class="pr-about">{{ company.about }}</p>
+          </section>
+
+          <section class="pj-card" aria-labelledby="open-h">
+            <h2 id="open-h" class="pr-h2">Open jobs</h2>
+            <p class="muted" *ngIf="!company.jobs.length">No open jobs right now.</p>
+            <a class="pr-job" *ngFor="let j of company.jobs" [routerLink]="['/jobs', j.slug]">
+              <div class="pr-job-main">
+                <h3>{{ j.job_name }}</h3>
+                <p>
+                  <ng-container *ngIf="j.location">{{ j.location }}</ng-container>
+                  <ng-container *ngIf="j.location && j.employment_type"> · </ng-container>
+                  <ng-container *ngIf="j.employment_type">{{ j.employment_type }}</ng-container>
+                  <ng-container *ngIf="j.work_type"> · {{ j.work_type }}</ng-container>
+                </p>
+                <p class="pj-mini-salary" *ngIf="salary(j) as s">{{ s }}</p>
+              </div>
+              <span class="muted pr-job-date">{{ postedAgo(j.created_at) }}</span>
+            </a>
+          </section>
+        </div>
+
+        <aside class="pj-side" aria-label="Company details">
+          <section class="pj-card">
+            <h2>Company details</h2>
+            <dl class="pj-dl">
+              <dt>Company</dt><dd>{{ company.name }}</dd>
+              <ng-container *ngIf="company.industry"><dt>Industry</dt><dd>{{ company.industry }}</dd></ng-container>
+              <ng-container *ngIf="company.location"><dt>Location</dt><dd>{{ company.location }}</dd></ng-container>
+              <ng-container *ngIf="company.website">
+                <dt>Website</dt>
+                <dd><a [href]="company.website" target="_blank" rel="noopener noreferrer nofollow">{{ company.website.replace('https://', '').replace('http://', '') }}</a></dd>
+              </ng-container>
+              <dt>Open jobs</dt><dd>{{ company.open_jobs }}</dd>
+            </dl>
+          </section>
+
+          <section class="pj-card" *ngIf="company.recruiter">
+            <h2>Recruiter</h2>
+            <a class="pr-recruiter" [routerLink]="['/p', company.recruiter.profile_code]">
+              <mat-icon>person</mat-icon> {{ company.recruiter.name }}
+            </a>
+            <p class="muted">View the recruiter's public profile.</p>
+          </section>
+        </aside>
+      </div>
+    </ng-container>
+  </main>
+</div>

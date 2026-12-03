@@ -1,6 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { PusherService } from '../services/pusher.service';
+import { _url } from 'src/global-variables';
 
 interface ChatMessage {
   text: string;
@@ -16,7 +17,7 @@ export class ChatUIComponent implements OnInit, OnDestroy {
   message: string = '';
   messages: ChatMessage[] = [];
   receivedMessages: string[] = []; // Store received messages
-  private apiUrl = 'http://127.0.0.1:8000/api/send-message';
+  private apiUrl = `${_url}send-message`;   // the active environment's API, never a fixed host
 
   constructor(
     private http: HttpClient,

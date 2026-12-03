@@ -72,6 +72,9 @@ import { TopheaderComponent } from './Users/userhomepage/topheader/topheader.com
 import { JobCandidatesComponent } from './ComponentUI/Client/job-candidates/job-candidates.component';
 import { ReportsComponent } from './ComponentUI/Client/reports/reports.component';
 import { JobsectionComponent } from './Navigation/hero/jobsection/jobsection.component';
+import { PublicJobDetailsComponent } from './ComponentSharedUI/Jobs/public-job-details/public-job-details.component';
+import { PublicJobApplyComponent } from './ComponentSharedUI/Jobs/public-job-apply/public-job-apply.component';
+import { PublicRecruiterComponent } from './ComponentSharedUI/Jobs/public-recruiter/public-recruiter.component';
 
 export const routes: Routes = [
   // Public routes
@@ -79,6 +82,13 @@ export const routes: Routes = [
   // { path: 'homepage', component: UserhomepageComponent },
   { path: '', component: LandingComponent },
   { path: 'signup', component: SignUpUIComponent },
+  // same sign-up page; ?role=individual|company picks the account type, ?redirect=/path comes back after sign-in
+  { path: 'register', component: SignUpUIComponent },
+  // public job board: anyone can read a job; "Apply now" goes through jobs/:slug/apply, which decides what happens next
+  { path: 'jobs/:slug', component: PublicJobDetailsComponent },
+  { path: 'jobs/:slug/apply', component: PublicJobApplyComponent },
+  // public company page of a recruiter with open jobs (opaque key, business information only)
+  { path: 'companies/:key', component: PublicRecruiterComponent },
   { path: 'clientsignup', component: ClientUIComponent },
   { path: 'signin', component: SignInUIComponent },
   { path: 'signin/:email', component: SignInUIComponent },

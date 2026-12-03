@@ -1,3 +1,4 @@
+import { storageUrl } from 'src/app/services/images/storage-url';
 import { Component, OnInit, OnDestroy, AfterViewInit, ViewChild, ViewChildren, ElementRef, QueryList, HostListener, Input, ChangeDetectorRef } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
@@ -80,8 +81,6 @@ export class PrivatePostComponent implements OnInit, AfterViewInit, OnDestroy {
   private observer?: IntersectionObserver;
 
   // constants
-  /** Origin of this app's API/storage server, e.g. http://localhost:8000/ */
-  private baseUrl = (() => { try { return new URL(_url).origin + '/'; } catch { return '/'; } })();
   private defaultProfile = 'assets/images/default.png';
   menu!: MatMenuPanel<any>;
   code:any; 
@@ -196,10 +195,7 @@ export class PrivatePostComponent implements OnInit, AfterViewInit, OnDestroy {
    * paths get the server origin in front.
    */
   private normUrl(path?: string): string {
-    const p = this.sanitizePath(path).trim();
-    if (!p) return '';
-    if (/^(https?:|data:|blob:)/i.test(p) || p.startsWith('assets/')) return p;
-    return this.baseUrl + p.replace(/^\/*storage\/app\/public\//, 'storage/').replace(/^\/+/, '');
+    return storageUrl(this.sanitizePath(path));
   }
 
   private formatPost(post: any): any {

@@ -1,6 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, Subject, Subscription } from 'rxjs';
+import { debounceTime } from 'rxjs/operators';
+import { PublicJobFilters, PublicJobsService } from 'src/app/services/Jobs/public-jobs.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { JobListService } from 'src/app/services/Jobs/job-list.service';
 import { SharedRoutinesService } from 'src/app/services/Function/shared-routines.service';
@@ -11,16 +13,32 @@ import { NotificationsService } from 'src/app/services/Global/notifications.serv
 import { ProfileService } from 'src/app/services/Profile/profile.service';
 
 interface Job {
+  job_id?: number;
   transNo: string;
+  slug?: string;
   job_name: string;
   job_position: string;
+  company?: string | null;
   location: string;
   currency?: string;
   min_salary?: number;
   max_salary?: number;
+  salary_period?: string | null;
   work_type: string;
+  employment_type?: string | null;
+  experience_level?: string | null;
+  created_at?: string | null;
   typeClass: string;
   image: string;
+}
+
+/** the job board filters; empty values are not sent */
+interface JobFilters {
+  employment_type: string;
+  work_type: string;
+  experience_level: string;
+  min_salary: number | null;
+  posted: number | null;
 }
 
 interface Person {
@@ -44,10 +62,10 @@ type SearchType = 'jobs' | 'people';
   templateUrl: './jobsection.component.html',
   styleUrls: ['./jobsection.component.scss']
 })
-export class JobsectionComponent implements OnInit {
+export class JobsectionComponent implements OnInit, OnDestroy {
   searchText = '';
   searchType: SearchType = 'jobs';
-  searchPlaceholder = 'Search jobs, positions, locations...';
+  searchPlaceholder = 'Job title, keyword or company';
   isLoading = false;
   isLoadingMore = false;
 
@@ -56,6 +74,19 @@ export class JobsectionComponent implements OnInit {
   currentPage = 1;
   lastPage = 1;
   hasMore = false;
+  totalJobs = 0;
+
+  /** job board search: keyword + location + filters, all applied by the API (GET public/jobs) */
+  locationText = '';
+  filters: JobFilters = { employment_type: '', work_type: '', experience_level: '', min_salary: null, posted: null };
+  filterOptions: PublicJobFilters = { employment_type: [], work_type: [], experience_level: [] };
+  showFilters = false;
+  readonly salaryOptions = [10000, 20000, 30000, 50000, 80000, 100000];
+  readonly postedOptions = [{ v: 1, l: 'Last 24 hours' }, { v: 3, l: 'Last 3 days' }, { v: 7, l: 'Last 7 days' }, { v: 14, l: 'Last 14 days' }, { v: 30, l: 'Last 30 days' }];
+  private jobSearch$ = new Subject<void>();
+  private jobSearchSub?: Subscription;
+  private jobRequestSeq = 0;
+  readonly postedAgo = PublicJobsService.postedAgo;
 
   onlinePeople: Person[] = [];
   offlinePeople: Person[] = [];
@@ -83,9 +114,16 @@ export class JobsectionComponent implements OnInit {
     private alert: NotificationsService,
     private profile: ProfileService,
     private postings: JobPostingService,
+    private publicJobs: PublicJobsService,
   ) { }
 
+  ngOnDestroy(): void {
+    this.jobSearchSub?.unsubscribe();
+  }
+
   ngOnInit(): void {
+    // typing in the job search asks the API once the person pauses
+    this.jobSearchSub = this.jobSearch$.pipe(debounceTime(400)).subscribe(() => this.getActiveJobsByCode(1));
     this.currentUserCode = this.authService.getAuthCode();
     this.code = this.route.snapshot.paramMap.get('code') || window.location.href.split('/').pop() || '';
     this.getActiveJobsByCode();
@@ -118,15 +156,24 @@ export class JobsectionComponent implements OnInit {
         this.filteredOfflinePeople = [...this.offlinePeople];
       }
     } else {
-      this.searchPlaceholder = 'Search jobs, positions, locations...';
-      this.filteredJobs = [...this.jobs];
+      this.searchPlaceholder = 'Job title, keyword or company';
+      this.getActiveJobsByCode(1);
     }
   }
 
+  /** one page of the public job board for the current keyword, location and filters (page 1 replaces the list) */
   async getActiveJobsByCode(page: number = 1): Promise<void> {
+    const seq = ++this.jobRequestSeq;   // a slower, older search must never overwrite a newer one
     try {
       page === 1 ? (this.isLoading = true) : (this.isLoadingMore = true);
-      const res = await firstValueFrom(this.jobServices.getActiveJobsByPublic(page));
+      const res = await firstValueFrom(this.publicJobs.list({
+        q: this.searchType === 'jobs' ? this.searchText : '',
+        location: this.locationText,
+        ...this.filters,
+        page,
+        per_page: 12,
+      }));
+      if (seq !== this.jobRequestSeq) { return; }
 
       if (res?.success) {
         const mapped = res.data.data.map((job: any) => this.mapJob(job));
@@ -135,14 +182,35 @@ export class JobsectionComponent implements OnInit {
         this.currentPage = res.data.current_page;
         this.lastPage = res.data.last_page;
         this.hasMore = !!res.data.next_page_url;
+        this.totalJobs = res.data.total ?? this.jobs.length;
+        if (res.filters) { this.filterOptions = res.filters; }
       }
     } catch (error) {
       console.error('Error fetching jobs:', error);
     } finally {
-      this.isLoading = false;
-      this.isLoadingMore = false;
+      if (seq === this.jobRequestSeq) {
+        this.isLoading = false;
+        this.isLoadingMore = false;
+      }
     }
   }
+
+  get activeFilterCount(): number {
+    const f = this.filters;
+    return [f.employment_type, f.work_type, f.experience_level, f.min_salary, f.posted].filter(v => v !== '' && v !== null).length
+      + (this.locationText.trim() ? 1 : 0);
+  }
+
+  applyJobFilters(): void { this.getActiveJobsByCode(1); }
+
+  clearJobFilters(): void {
+    this.filters = { employment_type: '', work_type: '', experience_level: '', min_salary: null, posted: null };
+    this.locationText = '';
+    this.getActiveJobsByCode(1);
+  }
+
+  /** the public, shareable job page */
+  jobLink(job: Job): any[] | null { return job.slug ? ['/jobs', job.slug] : null; }
 
   async getActivePeopleByCode(query: string = '', page: number = 1): Promise<void> {
     try {
@@ -194,14 +262,8 @@ export class JobsectionComponent implements OnInit {
     const keyword = (this.searchText ?? '').trim().toLowerCase();
 
     if (this.searchType === 'jobs') {
-      this.filteredJobs = !keyword
-        ? [...this.jobs]
-        : this.jobs.filter(job =>
-          job.job_name?.toLowerCase().includes(keyword) ||
-          job.job_position?.toLowerCase().includes(keyword) ||
-          job.location?.toLowerCase().includes(keyword) ||
-          job.work_type?.toLowerCase().includes(keyword)
-        );
+      // searched by the API over every open job, not only the pages loaded so far
+      this.jobSearch$.next();
       return;
     }
 
@@ -225,7 +287,7 @@ export class JobsectionComponent implements OnInit {
       this.peoplePage = 1;
       this.getActivePeopleByCode(this.searchText.trim(), 1);
     } else {
-      this.onSearch();
+      this.getActiveJobsByCode(1);
     }
   }
 
@@ -233,7 +295,7 @@ export class JobsectionComponent implements OnInit {
     this.searchText = '';
 
     if (this.searchType === 'jobs') {
-      this.filteredJobs = [...this.jobs];
+      this.getActiveJobsByCode(1);
     } else {
       this.peoplePage = 1;
       this.getActivePeopleByCode('', 1);
@@ -242,7 +304,11 @@ export class JobsectionComponent implements OnInit {
 
   selectJob(job: Job): void {
     const role = this.authService.isLoggedIn() ? sessionStorage.getItem('role') : null;
-    if (!role) return;
+    // visitors read the full job on its public page; no account needed
+    if (!role) {
+      if (job.slug) { this.router.navigate(['/jobs', job.slug]); }
+      return;
+    }
 
     this.router.navigate([`${role}/recommended-jobs`, job.transNo], {
       queryParams: { jobName: job.job_name ?? '' }
@@ -286,6 +352,13 @@ export class JobsectionComponent implements OnInit {
   openJobApply(job: Job): void {
     const transNo = job.transNo;
 
+    // one entry point for every visitor: /jobs/:slug/apply sends guests to Job Seeker registration (and back),
+    // job seekers to the form, and tells employers / admins they can't apply
+    if (job.slug) {
+      this.router.navigate(['/jobs', job.slug, 'apply']);
+      return;
+    }
+
     if (this.authService.isLoggedIn()) {
       const role = sessionStorage.getItem('role');
       this.router.navigate([`/${role}/apply-job`, transNo]);
@@ -302,9 +375,8 @@ export class JobsectionComponent implements OnInit {
   }
 
   formatSalary(job: Job): string {
-    if (job.min_salary == null && job.max_salary == null) return 'Salary not specified';
-    const symbol = this.getCurrencySymbol(job.currency);
-    return `${symbol}${job.min_salary ?? ''} - ${symbol}${job.max_salary ?? ''}`;
+    return PublicJobsService.salary({ currency: job.currency ?? null, min_salary: job.min_salary ?? null,
+      max_salary: job.max_salary ?? null, salary_period: job.salary_period ?? null }) || 'Salary not specified';
   }
 
   private mapJob(job: any): Job {

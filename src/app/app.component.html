@@ -1,7 +1,8 @@
 <!-- <app-cookies-ui></app-cookies-ui> -->
 <app-nx-top-loader></app-nx-top-loader>
 <router-outlet></router-outlet>
-<div class="public-pickers" *ngIf="showPublicPickers">
+<!-- sign-up on a phone: no country picker or language switcher (the form needs the room) -->
+<div class="public-pickers" *ngIf="showPublicPickers" [class.hide-mobile]="onSignUpPage">
   <app-country-picker></app-country-picker>
   <app-translate></app-translate>
 </div>

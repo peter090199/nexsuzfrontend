@@ -620,6 +620,7 @@
 // }
 
 
+import { storageUrl } from 'src/app/services/images/storage-url';
 import { Component, Input, OnInit } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -745,12 +746,14 @@ export class CompanyProfileUIComponent implements OnInit {
   // ===========================
   // 🧠 HELPERS
   // ===========================
+  /** public media address for the active environment (was hardcoded to an old domain) */
   private normalizeUrl(path: string): string {
-    return `https://exploredition.com/${(path || '').replace(/\\/g, '')}`;
+    return storageUrl(path);
   }
 
+  /** the avatar bundled with the app: works on every server, no stored file needed */
   private defaultProfile(): string {
-    return this.normalizeUrl('storage/app/public/uploads/DEFAULTPROFILE/DEFAULTPROFILE.png');
+    return 'assets/images/default.png';
   }
 
   private buildActiveHours(lastActive: string): string {

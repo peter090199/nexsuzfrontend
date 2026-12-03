@@ -176,3 +176,43 @@ describe('SignUpUIComponent after a successful sign-up', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalled();
   });
 });
+
+describe('SignUpUIComponent from a public job "Apply now"', () => {
+  async function setup(params: Record<string, string>) {
+    await TestBed.configureTestingModule({
+      imports: [NexsuzTestingModule], schemas: [NO_ERRORS_SCHEMA], declarations: [SignUpUIComponent],
+      providers: [{ provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(params) } } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(SignUpUIComponent);
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  afterEach(() => localStorage.removeItem('nx_post_auth_redirect'));
+
+  it('preselects Individual and remembers the job for after email verification', async () => {
+    const fixture = await setup({ role: 'individual', redirect: '/jobs/dev-tr-000007/apply' });
+    expect(fixture.componentInstance.selectedTab).toBe(0);
+    expect(fixture.componentInstance.isJobRedirect).toBeTrue();
+    expect(JSON.parse(localStorage.getItem('nx_post_auth_redirect')!).url).toBe('/jobs/dev-tr-000007/apply');
+  });
+
+  it('after signing up, continues to sign-in with the job as the destination', async () => {
+    const fixture = await setup({ role: 'individual', redirect: '/jobs/dev-tr-000007/apply' });
+    const c = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    spyOn(TestBed.inject(SignUpService), 'signup').and.returnValue(of({ success: true, message: 'Registered' }));
+    c.selectedOption = 'I am over 18 years old';
+    c.userForm.patchValue({ profession: 'Dev', email: 'a@b.test', countryCode: '+63', contactno: '9171234567', fname: 'A', lname: 'B',
+      password: 'Aa1!aaaa', password_confirmation: 'Aa1!aaaa', agreementTerms: true, agreementPrivacy: true });
+    c.onSubmitIndividual();
+    expect(router.navigate).toHaveBeenCalledWith(['/signin'], { queryParams: { redirect: '/jobs/dev-tr-000007/apply' } });
+  });
+
+  it('role=company opens the Company tab; an outside redirect is ignored', async () => {
+    const fixture = await setup({ role: 'company', redirect: 'https://evil.example/x' });
+    expect(fixture.componentInstance.selectedTab).toBe(1);
+    expect(fixture.componentInstance.redirectUrl).toBeNull();
+  });
+});

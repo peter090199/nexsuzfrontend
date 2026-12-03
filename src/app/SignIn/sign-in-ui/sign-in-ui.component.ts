@@ -7,6 +7,7 @@ import { SigInService } from 'src/app/services/signIn/sig-in.service';
 import { GoogleAuthService } from 'src/app/services/google/google-auth.service';
 import { FeatureService } from 'src/app/services/AccountPlan/feature.service';
 import { SubscriptionService } from 'src/app/services/AccountPlan/subscription.service';
+import { PostAuthRedirectService } from 'src/app/services/Jobs/post-auth-redirect.service';
 
 @Component({
   selector: 'app-sign-in-ui',
@@ -31,7 +32,8 @@ export class SignInUIComponent implements OnInit {
     private notificationService: NotificationsService,
     private googleAuth: GoogleAuthService,
     private subscriptionService: SubscriptionService,
-    private featureService: FeatureService
+    private featureService: FeatureService,
+    private postAuth: PostAuthRedirectService
   ) { }
 
   ngOnInit(): void {
@@ -42,7 +44,10 @@ export class SignInUIComponent implements OnInit {
         this.router.navigate(['/dashboard']);
       }
 
-      this.returnUrl = params['returnUrl'] || null;
+      // ?redirect= (public job flow) or ?returnUrl= (guards); only paths inside this app are accepted.
+      // Without one, a destination remembered at sign-up (e.g. after the email activation tab) is used.
+      const asked = params['redirect'] || params['returnUrl'] || null;
+      this.returnUrl = PostAuthRedirectService.isSafe(asked) ? asked : this.postAuth.peek();
       this.applyTransNo = params['applyTransNo'] || null;
       this.viewPeople = params['view'] === 'people';
     });
@@ -76,6 +81,12 @@ export class SignInUIComponent implements OnInit {
         localStorage.removeItem(this.REMEMBER_KEY);
       }
     } catch { /* storage unavailable - ignore */ }
+  }
+
+  /** "Sign up" keeps the destination; coming from a job, it opens the Individual / Job Seeker sign-up */
+  get signUpParams(): Record<string, string> {
+    if (!this.returnUrl) { return {}; }
+    return this.returnUrl.startsWith('/jobs/') ? { role: 'individual', redirect: this.returnUrl } : { returnUrl: this.returnUrl };
   }
 
   get emailCtrl() { return this.loginForm.get('email'); }
@@ -113,6 +124,15 @@ export class SignInUIComponent implements OnInit {
         this.featureService.invalidate();
         this.featureService.refresh();
 
+        // Came from a public job page ("Apply now" / "Save"): go back there for every role. The job page itself
+        // tells employers and administrators that they can't apply.
+        if (this.returnUrl && this.returnUrl.startsWith('/jobs/')) {
+          const target = this.postAuth.consume(this.returnUrl)!;
+          this.isRedirecting = true;
+          setTimeout(() => this.router.navigateByUrl(target), 1200);
+          return;
+        }
+
         // DEF-CLIENT always lands on the dashboard (job-seeker shortcuts below don't apply to recruiters)
         if (res.role === 'DEF-CLIENT') {
           this.redirectUser(res.role);
@@ -134,7 +154,7 @@ export class SignInUIComponent implements OnInit {
         // Came from some other protected page -> go back there
         if (this.returnUrl) {
           this.isRedirecting = true;
-          const target = this.returnUrl;
+          const target = this.postAuth.consume(this.returnUrl)!;
           setTimeout(() => this.router.navigateByUrl(target), 1200);
           return;
         }

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { catchError, Observable, of } from 'rxjs';
 import { _url } from 'src/global-variables';
+import { storageUrl } from './storage-url';
 
 @Injectable({
   providedIn: 'root'
@@ -96,14 +97,9 @@ export class ImagesService {
   }
 
 
+  /** browser-ready address of a public image: the shared rule in storage-url.ts */
   cleanImageUrl(path: string): string {
-    if (!path) return '';
-    if (path.startsWith('http://') || path.startsWith('https://')) {
-      return path;
-    }
-    let cleanPath = path.replace('/storage/app/public/', '/storage/');
-    cleanPath = cleanPath.replace(/^\/+/, ''); // remove leading slash
-    return `${new URL(_url).origin}/${cleanPath}`;
+    return storageUrl(path);
   }
 
 

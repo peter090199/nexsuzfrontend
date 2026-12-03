@@ -219,6 +219,10 @@ import { JobsectionComponent } from './Navigation/hero/jobsection/jobsection.com
 import { MatChipsModule } from '@angular/material/chips';
 import { ContactsectionComponent } from './Navigation/hero/contactsection/contactsection.component';
 import { FootersectionComponent } from './Navigation/hero/footersection/footersection.component';
+import { PublicJobDetailsComponent } from './ComponentSharedUI/Jobs/public-job-details/public-job-details.component';
+import { PublicJobApplyComponent } from './ComponentSharedUI/Jobs/public-job-apply/public-job-apply.component';
+import { PublicRecruiterComponent } from './ComponentSharedUI/Jobs/public-recruiter/public-recruiter.component';
+import { ShareJobDialogComponent } from './ComponentSharedUI/Jobs/share-job-dialog/share-job-dialog.component';
 
 export function HttpLoaderFactory(http: HttpClient) {
   return new NexsuzTranslateLoader(http);
@@ -425,7 +429,11 @@ export function HttpLoaderFactory(http: HttpClient) {
     PricingComponent,
     JobsectionComponent,
     ContactsectionComponent,
-    FootersectionComponent
+    FootersectionComponent,
+    PublicJobDetailsComponent,
+    PublicJobApplyComponent,
+    PublicRecruiterComponent,
+    ShareJobDialogComponent
   ],
   imports: [
     BrowserModule,

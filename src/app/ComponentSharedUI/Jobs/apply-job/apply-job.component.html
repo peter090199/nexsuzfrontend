@@ -2,7 +2,7 @@
 
     <!-- ============ top bar ============ -->
     <div class="aj-top">
-        <button mat-button class="aj-back" [routerLink]="['/' + sharedRoutines.getRole() + '/recommended-jobs',transNo]">
+        <button mat-button class="aj-back" [routerLink]="backLink">
             <mat-icon>arrow_back</mat-icon> Back to job
         </button>
     </div>
@@ -33,7 +33,24 @@
         </div>
     </mat-card>
 
-    <mat-card class="aj-card" *ngIf="job && !loadError">
+    <!-- ============ sent: confirmation ============ -->
+    <mat-card class="aj-card aj-done" *ngIf="submitted" role="status" aria-live="polite">
+        <mat-icon class="aj-done-icon">check_circle</mat-icon>
+        <h2>Application submitted</h2>
+        <p>Your application for <strong>{{ submitted.job_name }}</strong><ng-container *ngIf="submitted.company"> at {{ submitted.company }}</ng-container> was sent.</p>
+        <dl class="aj-review aj-done-dl">
+            <div><dt>Application reference</dt><dd data-testid="app-reference">{{ submitted.reference }}</dd></div>
+            <div><dt>Submitted</dt><dd>{{ submitted.applied_at ? (submitted.applied_at.replace(' ', 'T') | date:'medium') : 'Just now' }}</dd></div>
+            <div><dt>Status</dt><dd>Applied</dd></div>
+        </dl>
+        <p class="aj-lead">We've emailed you a confirmation if your email notifications are on. You can follow the status in My Applications.</p>
+        <div class="aj-nav">
+            <button mat-stroked-button type="button" [routerLink]="backLink">Back to job</button>
+            <button mat-flat-button color="primary" type="button" routerLink="/DEF-USERS/my-applications">View my applications</button>
+        </div>
+    </mat-card>
+
+    <mat-card class="aj-card" *ngIf="job && !loadError && !submitted">
         <mat-progress-bar color="primary" class="aj-progress" [mode]="loading ? 'indeterminate' : 'determinate'"
             [value]="loading ? null : progressValue">
         </mat-progress-bar>
@@ -196,6 +213,14 @@
                         </ng-container>
                     </div>
 
+                    <!-- optional: sent with the application and shown to the recruiter -->
+                    <mat-form-field appearance="outline" class="aj-field aj-cover">
+                        <mat-label>Cover letter (optional)</mat-label>
+                        <textarea matInput rows="6" maxlength="5000" [(ngModel)]="coverLetter" name="coverLetter"
+                            placeholder="Tell the employer why you're a good fit for this role."></textarea>
+                        <mat-hint align="end">{{ coverLetter.length }} / 5000</mat-hint>
+                    </mat-form-field>
+
                     <div class="aj-nav">
                         <button mat-stroked-button type="button" (click)="previousStep(stepper)"><mat-icon>arrow_back</mat-icon> Back</button>
                         <button mat-flat-button color="primary" type="button" (click)="nextStep(stepper)" [disabled]="!areAllQuestionsAnswered()">
@@ -214,6 +239,7 @@
                     <p class="aj-lead">Check everything. You can go back and change it before you send.</p>
 
                     <dl class="aj-review">
+                        <div *ngIf="applicantName"><dt>Name</dt><dd>{{ applicantName }}</dd></div>
                         <div *ngIf="allowCv"><dt>CV</dt><dd data-testid="review-cv">{{ reviewCv }}</dd></div>
                         <div><dt>Email</dt><dd>{{ personalForm.get('email')?.value }}</dd></div>
                         <div><dt>Phone</dt><dd>{{ personalForm.get('country_code')?.value ? '+' + personalForm.get('country_code')?.value + ' ' : '' }}{{ personalForm.get('phone_number')?.value }}</dd></div>
@@ -221,7 +247,9 @@
                             <dt>{{ q.question_text }}</dt>
                             <dd>{{ q.answer !== null && q.answer !== undefined && q.answer !== '' ? q.answer : '—' }}</dd>
                         </div>
+                        <div><dt>Cover letter</dt><dd class="aj-pre">{{ coverLetter.trim() || '—' }}</dd></div>
                     </dl>
+                    <p class="aj-lead">Your education and work experience are sent from your NEXSUZ profile / CV.</p>
 
                     <div class="aj-nav">
                         <button mat-stroked-button type="button" (click)="previousStep(stepper)" [disabled]="loading"><mat-icon>arrow_back</mat-icon> Back</button>

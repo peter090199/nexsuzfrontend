@@ -6,15 +6,58 @@
         <h1>{{ searchType === 'jobs' ? 'Find your next job' : 'Find people' }}</h1>
         <p>{{ searchType === 'jobs' ? 'Search by title, position or location.' : 'Search by name, profession or skills.' }}</p>
 
-        <div class="search-container">
+        <div class="search-container" [class.job-search]="searchType === 'jobs'">
             <mat-form-field appearance="outline" class="premium-search">
                 <mat-icon matPrefix>search</mat-icon>
                 <input matInput [placeholder]="searchPlaceholder" [(ngModel)]="searchText" (keyup)="onSearch()"
-                    (keyup.enter)="onEnter()" aria-label="Search">
+                    (keyup.enter)="onEnter()" [attr.aria-label]="searchType === 'jobs' ? 'Job title, keyword or company' : 'Search people'">
                 <button *ngIf="searchText" matSuffix mat-icon-button (click)="clearSearch()" aria-label="Clear search">
                     <mat-icon>close</mat-icon>
                 </button>
             </mat-form-field>
+            <ng-container *ngIf="searchType === 'jobs'">
+                <mat-form-field appearance="outline" class="premium-search loc-search">
+                    <mat-icon matPrefix>place</mat-icon>
+                    <input matInput placeholder="City or location" [(ngModel)]="locationText" (keyup.enter)="applyJobFilters()" aria-label="Location">
+                </mat-form-field>
+                <button type="button" class="find-btn" (click)="applyJobFilters()">Find jobs</button>
+            </ng-container>
+        </div>
+
+        <!-- job filters: only values that open jobs actually use -->
+        <div class="job-filters" *ngIf="searchType === 'jobs'" role="group" aria-label="Job filters">
+            <label class="jf">
+                <span class="sr-only">Job type</span>
+                <select [(ngModel)]="filters.employment_type" (change)="applyJobFilters()" aria-label="Job type">
+                    <option value="">Job type</option>
+                    <option *ngFor="let o of filterOptions.employment_type" [value]="o">{{ o }}</option>
+                </select>
+            </label>
+            <label class="jf">
+                <select [(ngModel)]="filters.work_type" (change)="applyJobFilters()" aria-label="Work arrangement">
+                    <option value="">Work arrangement</option>
+                    <option *ngFor="let o of filterOptions.work_type" [value]="o">{{ o }}</option>
+                </select>
+            </label>
+            <label class="jf">
+                <select [(ngModel)]="filters.experience_level" (change)="applyJobFilters()" aria-label="Experience level">
+                    <option value="">Experience level</option>
+                    <option *ngFor="let o of filterOptions.experience_level" [value]="o">{{ o }}</option>
+                </select>
+            </label>
+            <label class="jf">
+                <select [(ngModel)]="filters.min_salary" (change)="applyJobFilters()" aria-label="Minimum salary">
+                    <option [ngValue]="null">Salary</option>
+                    <option *ngFor="let s of salaryOptions" [ngValue]="s">{{ s | number }}+</option>
+                </select>
+            </label>
+            <label class="jf">
+                <select [(ngModel)]="filters.posted" (change)="applyJobFilters()" aria-label="Date posted">
+                    <option [ngValue]="null">Date posted</option>
+                    <option *ngFor="let p of postedOptions" [ngValue]="p.v">{{ p.l }}</option>
+                </select>
+            </label>
+            <button type="button" class="jf-clear" *ngIf="activeFilterCount" (click)="clearJobFilters()">Clear filters</button>
         </div>
 
         <!-- FILTER: always visible, one tap -->
@@ -42,8 +85,8 @@
     </div>
 
     <!-- RESULT COUNT -->
-    <p class="result-count" *ngIf="!isLoading && searchType === 'jobs' && filteredJobs.length">
-        {{ filteredJobs.length }} job{{ filteredJobs.length === 1 ? '' : 's' }}<ng-container *ngIf="searchText"> for "{{ searchText }}"</ng-container>
+    <p class="result-count" *ngIf="!isLoading && searchType === 'jobs' && filteredJobs.length" aria-live="polite">
+        {{ totalJobs || filteredJobs.length }} job{{ (totalJobs || filteredJobs.length) === 1 ? '' : 's' }}<ng-container *ngIf="searchText"> for "{{ searchText }}"</ng-container><ng-container *ngIf="locationText.trim()"> in {{ locationText.trim() }}</ng-container>
     </p>
     <p class="result-count" *ngIf="!isLoading && searchType === 'people' && (filteredOnlinePeople.length + filteredOfflinePeople.length)">
         {{ filteredOnlinePeople.length + filteredOfflinePeople.length }} {{ (filteredOnlinePeople.length + filteredOfflinePeople.length) === 1 ? 'person' : 'people' }}<ng-container *ngIf="searchText"> for "{{ searchText }}"</ng-container>
@@ -51,7 +94,8 @@
 
     <!-- JOBS VIEW -->
     <div class="jobs-grid" *ngIf="!isLoading && searchType === 'jobs'">
-        <div class="job-card" *ngFor="let job of filteredJobs" (click)="selectJob(job)">
+        <div class="job-card" *ngFor="let job of filteredJobs" (click)="selectJob(job)" (keyup.enter)="selectJob(job)" tabindex="0"
+            role="link" [attr.aria-label]="job.job_name + (job.company ? ' at ' + job.company : '')">
             <div class="card-body">
                 <div class="job-header">
                     <div class="job-logo">
@@ -60,10 +104,20 @@
                     <span class="work-type-badge" [ngClass]="job.typeClass">{{ job.work_type }}</span>
                 </div>
 
-                <h3 class="job-name">{{ job.job_name }}</h3>
-                <p class="job-position"><i class="fas fa-building"></i> {{ job.job_position }}</p>
+                <h3 class="job-name">
+                    <!-- a real link: the job's shareable public page (guests) -->
+                    <a *ngIf="jobLink(job) && !isLoggedIn; else plainName" [routerLink]="jobLink(job)" (click)="$event.stopPropagation()">{{ job.job_name }}</a>
+                    <ng-template #plainName>{{ job.job_name }}</ng-template>
+                </h3>
+                <p class="job-position" *ngIf="job.company"><i class="fas fa-building"></i> {{ job.company }}</p>
+                <p class="job-position" *ngIf="!job.company"><i class="fas fa-building"></i> {{ job.job_position }}</p>
                 <p class="location"><i class="fas fa-map-marker-alt"></i> {{ job.location }}</p>
                 <p class="salary"><i class="fas fa-money-bill-wave"></i> {{ formatSalary(job) }}</p>
+                <p class="posted" *ngIf="job.created_at || job.employment_type">
+                    <ng-container *ngIf="job.employment_type">{{ job.employment_type }}</ng-container>
+                    <ng-container *ngIf="job.employment_type && job.created_at"> · </ng-container>
+                    <ng-container *ngIf="job.created_at">{{ postedAgo(job.created_at) }}</ng-container>
+                </p>
 
                 <div class="job-footer">
                     <!-- recruiters don't apply: they manage the vacancies that are theirs -->
@@ -130,7 +184,8 @@
     <div class="state-box" *ngIf="!isLoading && searchType === 'jobs' && filteredJobs.length === 0">
         <mat-icon>work_off</mat-icon>
         <h3>No jobs found</h3>
-        <p>Try another keyword, or check the spelling.</p>
+        <p>Try another keyword or location, or clear the filters.</p>
+        <button type="button" class="browse-btn" *ngIf="activeFilterCount || searchText" (click)="searchText = ''; clearJobFilters()">Clear search</button>
     </div>
 
     <div class="state-box"
@@ -142,7 +197,7 @@
 
     <!-- LOAD MORE -->
     <div class="load-more"
-        *ngIf="!isLoading && !searchText && ((searchType === 'jobs' && hasMore) || (searchType === 'people' && peopleHasMore))">
+        *ngIf="!isLoading && ((searchType === 'jobs' && hasMore) || (searchType === 'people' && !searchText && peopleHasMore))">
         <button class="browse-btn" (click)="loadMore()" [disabled]="isLoadingMore">
             {{ isLoadingMore ? 'Loading...' : 'Load more' }}
         </button>

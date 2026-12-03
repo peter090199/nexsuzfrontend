@@ -103,6 +103,11 @@ export class AppComponent implements OnInit {
     return this.router.navigated && this.publicTranslator.isPublic(url) && !/^\/($|[?#]|homepage)/.test(url);
   }
 
+  /** /signup and /register (the same sign-up page) */
+  get onSignUpPage(): boolean {
+    return /^\/(signup|register)(\/|\?|#|$)/.test(this.router.url || '');
+  }
+
   private stopUpgradePopup(): void {
     if (this.upgradeDialogTimer) {
       this.upgradeDialogTimer.unsubscribe();

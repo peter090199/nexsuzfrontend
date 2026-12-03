@@ -1,91 +1,83 @@
-<div class="search-div">
-    <mat-form-field class="w-40" appearance="standard" floatLabel="never">
-        <input matInput [(ngModel)]="searchKey" [placeholder]="placeHolder" (keyup)="applyFilter()"
-            autocomplete="off" />
-        <button *ngIf="searchKey" mat-icon-button matSuffix aria-label="Clear" (click)="clearSearch()">
-            <mat-icon>close</mat-icon>
+<section class="iv">
+  <!-- one connected panel: header, search, list and paging -->
+  <div class="iv-panel">
+
+    <header class="iv-head">
+      <div class="iv-head-icon" aria-hidden="true"><mat-icon>event_available</mat-icon></div>
+      <div class="iv-title">
+        <h1>Interviews</h1>
+        <p>Candidates at the interview stage of your job postings.</p>
+      </div>
+      <span class="iv-count" *ngIf="!isLoadingInterview">
+        {{ dataSourceInterview.filteredData.length }} candidate{{ dataSourceInterview.filteredData.length === 1 ? '' : 's' }}
+      </span>
+    </header>
+
+    <div class="iv-toolbar">
+      <div class="iv-search">
+        <mat-icon aria-hidden="true">search</mat-icon>
+        <input [(ngModel)]="searchKey" [placeholder]="placeHolder" (keyup)="applyFilter()" autocomplete="off"
+          aria-label="Search interviews by job, candidate or status" />
+        <button *ngIf="searchKey" type="button" class="iv-clear" aria-label="Clear search" (click)="clearSearch()">
+          <mat-icon>close</mat-icon>
         </button>
-    </mat-form-field>
+      </div>
+      <button mat-flat-button color="accent" class="iv-view" (click)="onClickNew()">View</button>
+    </div>
 
-    <button mat-raised-button color="accent" (click)="onClickNew()">
-        View
-    </button>
-</div>
+    <mat-progress-bar *ngIf="isLoadingInterview" mode="indeterminate"></mat-progress-bar>
 
-<mat-table [dataSource]="dataSourceInterview" matSort class="mat-elevation-z4">
+    <mat-table [dataSource]="dataSourceInterview" matSort class="iv-table">
 
-    <!-- Job -->
-    <ng-container matColumnDef="job_name">
-        <mat-header-cell *matHeaderCellDef mat-sort-header>
-            Job
-        </mat-header-cell>
-        <mat-cell *matCellDef="let job">
-            {{ job.job_name }}
+      <ng-container matColumnDef="job_name">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>Job</mat-header-cell>
+        <mat-cell *matCellDef="let job" class="c-job" data-label="Job">
+          <span class="iv-val">{{ job.job_name }}</span>
         </mat-cell>
-    </ng-container>
+      </ng-container>
 
-    <!-- Candidate -->
-    <ng-container matColumnDef="fullname">
-        <mat-header-cell *matHeaderCellDef mat-sort-header>
-            Candidate
-        </mat-header-cell>
-        <mat-cell *matCellDef="let job">
-            {{ job.fullname }}
+      <ng-container matColumnDef="fullname">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>Candidate</mat-header-cell>
+        <mat-cell *matCellDef="let job" class="c-name" data-label="Candidate">
+          <span class="iv-avatar" aria-hidden="true">{{ (job.fullname || '?').trim().charAt(0) | uppercase }}</span>
+          <span class="iv-val">{{ job.fullname }}</span>
         </mat-cell>
-    </ng-container>
+      </ng-container>
 
-    <!-- Status -->
-    <ng-container matColumnDef="applied_status">
-        <mat-header-cell *matHeaderCellDef mat-sort-header>
-            Status
-        </mat-header-cell>
-        <mat-cell *matCellDef="let job">
-            <span class="status interview">
-                {{ job.applied_status }}
-            </span>
+      <ng-container matColumnDef="applied_status">
+        <mat-header-cell *matHeaderCellDef mat-sort-header>Status</mat-header-cell>
+        <mat-cell *matCellDef="let job" class="c-status" data-label="Status">
+          <span class="status interview"><span class="dot"></span>{{ job.applied_status }}</span>
         </mat-cell>
-    </ng-container>
+      </ng-container>
 
-    <!-- ACTIONS: SCHEDULE INTERVIEW -->
-    <ng-container matColumnDef="actions">
-        <mat-header-cell *matHeaderCellDef>
-            Actions
-        </mat-header-cell>
-
-        <mat-cell *matCellDef="let job" style="display:flex; gap:6px; padding-left:0">
-
-            <!-- Schedule Interview -->
-            <button mat-icon-button color="accent" matTooltip="Schedule Interview" (click)="scheduleInterview(job)">
-                <mat-icon>event</mat-icon>
-            </button>
-
-            <!-- View CV -->
-            <button mat-icon-button matTooltip="View CV" (click)="openResumeDialog(job)">
-                <mat-icon>description</mat-icon>
-            </button>
-
+      <ng-container matColumnDef="actions">
+        <mat-header-cell *matHeaderCellDef class="c-actions">Actions</mat-header-cell>
+        <mat-cell *matCellDef="let job" class="c-actions">
+          <button mat-icon-button class="act act-schedule" matTooltip="Schedule Interview" aria-label="Schedule interview"
+            (click)="scheduleInterview(job)">
+            <mat-icon>event</mat-icon>
+          </button>
+          <button mat-icon-button class="act" matTooltip="View CV" aria-label="View CV" (click)="openResumeDialog(job)">
+            <mat-icon>description</mat-icon>
+          </button>
         </mat-cell>
-    </ng-container>
+      </ng-container>
 
-    <!-- NO DATA -->
-    <ng-container matColumnDef="noData">
-        <mat-footer-cell *matFooterCellDef [attr.colspan]="displayedColumns.length" class="text-center">
-            No interview candidates found
+      <ng-container matColumnDef="noData">
+        <mat-footer-cell *matFooterCellDef [attr.colspan]="displayedColumns.length" class="iv-empty">
+          <mat-icon>event_busy</mat-icon>
+          <strong>No interview candidates found</strong>
+          <span>{{ searchKey ? 'Try another search.' : 'Candidates you move to Interview will appear here.' }}</span>
         </mat-footer-cell>
-    </ng-container>
+      </ng-container>
 
-    <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
-    <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
+      <mat-header-row *matHeaderRowDef="displayedColumns"></mat-header-row>
+      <mat-row *matRowDef="let row; columns: displayedColumns"></mat-row>
+      <mat-footer-row *matFooterRowDef="['noData']"
+        [ngClass]="{ hide: dataSourceInterview.filteredData.length > 0 || isLoadingInterview }"></mat-footer-row>
+    </mat-table>
 
-    <mat-footer-row *matFooterRowDef="['noData']" [ngClass]="{ hide: dataSourceInterview.data.length > 0 }">
-    </mat-footer-row>
-
-</mat-table>
-
-<!-- LOADING -->
-<mat-progress-bar *ngIf="isLoadingInterview" mode="indeterminate">
-</mat-progress-bar>
-
-<!-- PAGINATOR -->
-<mat-paginator [pageSize]="5" [pageSizeOptions]="[5,10,20]" showFirstLastButtons>
-</mat-paginator>
+    <mat-paginator class="iv-pager" [pageSize]="5" [pageSizeOptions]="[5,10,20]" showFirstLastButtons></mat-paginator>
+  </div>
+</section>

@@ -403,6 +403,20 @@ export class ApplyJobComponent implements OnInit, OnDestroy {
   closedReason: string | null = null;   // set when the job no longer accepts applications
   allowCv = true;
 
+  /** optional cover letter, sent with the application */
+  coverLetter = '';
+  /** set once the application is sent: what the confirmation shows */
+  submitted: { reference: string; applied_at: string | null; job_name: string; company: string | null } | null = null;
+  /** the public job page this came from (/jobs/:slug/apply adds ?job=<slug>) */
+  private publicSlug: string | null = null;
+
+  get applicantName(): string { return this.profiles?.fullname || this.profiles?.name || ''; }
+
+  /** "Back to job": the public job page when the person came from it, otherwise the in-app job page */
+  get backLink(): any[] {
+    return this.publicSlug ? ['/jobs', this.publicSlug] : ['/' + this.sharedRoutines.getRole() + '/recommended-jobs', this.transNo];
+  }
+
   isMobile = false;
 
   constructor(
@@ -426,6 +440,8 @@ export class ApplyJobComponent implements OnInit, OnDestroy {
     this.checkScreen();
 
     this.transNo = this.route.snapshot.paramMap.get('transNo');
+    const slug = this.route.snapshot.queryParamMap.get('job');
+    this.publicSlug = slug && /^[a-z0-9-]+$/i.test(slug) ? slug : null;
 
     this.initForms();
 
@@ -859,6 +875,7 @@ export class ApplyJobComponent implements OnInit, OnDestroy {
     formData.append('country_code', this.personalForm.get('country_code')?.value || '');
     formData.append('phone_number', this.personalForm.get('phone_number')?.value || '');
     formData.append('transNo', this.job?.transNo || '');
+    if (this.coverLetter.trim()) { formData.append('cover_letter', this.coverLetter.trim()); }
     this.questions.forEach((question: any, index: number) => {
       formData.append(
         `answers[${index}][question_id]`,
@@ -890,9 +907,15 @@ export class ApplyJobComponent implements OnInit, OnDestroy {
             return;
           }
           this.notificationService.toastrSuccess(res.message);
-          if (res.transNo) {
-            this.router.navigate(['/recommended-jobs', res.transNo]);
-          }
+          // the confirmation screen: reference and date, as My Applications shows them
+          const a = res.application || {};
+          this.submitted = {
+            reference: a.reference || '',
+            applied_at: a.applied_at || null,
+            job_name: a.job_name || this.job?.job_name || '',
+            company: a.company || this.job?.company || null,
+          };
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         },
 
         error: (err) => {

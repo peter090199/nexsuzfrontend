@@ -34,7 +34,7 @@ describe('Job seeker dashboard', () => {
 
   it('has quick links to Browse Jobs and My Job Applications, and an empty state', () => {
     flush({ total: 0, counts: {}, data: [], updates: [] });
-    expect(el().querySelector('a[routerLink="../jobs"]')).not.toBeNull();
+    expect(el().querySelector('a[routerLink="../search"]')).not.toBeNull();
     expect(el().querySelector('a[routerLink="../my-applications"]')).not.toBeNull();
     expect(el().textContent).toContain("You haven't applied for any jobs yet");
   });

@@ -124,7 +124,8 @@ export class PrintCVComponent implements OnInit, OnDestroy {
   /** One picture for the whole app: account photo, else the CV row's photo, else the default avatar. */
   get photoUrl(): string {
     const pick = this.accountPhoto === undefined ? this.cv?.photo_pic : this.accountPhoto;
-    return !pick || String(pick).includes('DEFAULTPROFILE') ? DEFAULT_PHOTO : pick;
+    // the server's default avatar (old DEFAULTPROFILE path or the one shipped as images/default-profile.png) = no photo
+    return !pick || /DEFAULTPROFILE|images\/default-profile\.png/.test(String(pick)) ? DEFAULT_PHOTO : pick;
   }
 
   /** @param after runs once fresh data is in (used by Preview/Finish) */
