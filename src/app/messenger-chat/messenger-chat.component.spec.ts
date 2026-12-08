@@ -108,6 +108,25 @@ describe('MessengerChatComponent (Messages page)', () => {
 
   afterEach(() => localStorage.clear());
 
+  it('fits the screen: the message box never ends below the visible area, under a top bar and page padding', fakeAsync(() => {
+    // the real page: a scrolling content area with a 72px top bar and padded page content
+    const scroller = document.createElement('div');
+    scroller.className = 'mat-drawer-content';
+    scroller.style.cssText = 'position:fixed;top:0;left:0;width:900px;height:760px;overflow:auto';
+    scroller.innerHTML = '<div style="height:72px"></div><div class="page-content" style="padding:24px"></div>';
+    document.body.appendChild(scroller);
+    init();
+    scroller.querySelector('.page-content')!.appendChild(fixture.nativeElement);
+    component.fitToScreen();
+    const box = (fixture.nativeElement as HTMLElement).querySelector('.msgr') as HTMLElement;
+    const bottom = box.getBoundingClientRect().bottom + (parseFloat(getComputedStyle(box).marginBottom) || 0) + 24;
+    expect(bottom).toBeLessThanOrEqual(760 + 1);
+    expect(box.getBoundingClientRect().height).toBeGreaterThan(500);                // and it uses the space there is
+    expect(scroller.scrollHeight).toBeLessThanOrEqual(scroller.clientHeight + 1);   // nothing to scroll: the composer is on screen
+    scroller.remove();
+    end();
+  }));
+
   // ----------------------------------------------------------------------------- conversation list
   describe('conversation list (GET conversations)', () => {
     it('asks the API and shows real conversations: name, last message, time, unread badge, online dot', fakeAsync(() => {
@@ -512,6 +531,82 @@ describe('MessengerChatComponent (Messages page)', () => {
 
   // ----------------------------------------------------------------------------- mobile
   describe('mobile: one pane at a time', () => {
+    it('tapping Send does not take focus from the message box (the phone keyboard stays open, the tap sends)', fakeAsync(() => {
+      init();
+      qa('.msgr-side .conv')[0].click(); tick(); fixture.detectChanges();
+      type('hello');
+      const down = new MouseEvent('mousedown', { bubbles: true, cancelable: true });
+      (q('[data-testid="send"]') as HTMLButtonElement).dispatchEvent(down);
+      expect(down.defaultPrevented).toBeTrue();
+      (q('[data-testid="send"]') as HTMLButtonElement).click(); tick(); fixture.detectChanges();
+      expect(chat.sendMessage).toHaveBeenCalledOnceWith(2, 'hello');
+      expect(component.draft).toBe('');
+      end();
+    }));
+
+    it('keyboard open (iPhone: only the visible area shrinks): follows the visible area and the bottom navigation steps aside; closed: back to normal', fakeAsync(() => {
+      init();
+      qa('.msgr-side .conv')[0].click(); tick(); fixture.detectChanges();
+      let height = window.innerHeight, top = 0;
+      const vv: any = new EventTarget();
+      Object.defineProperties(vv, { height: { get: () => height }, offsetTop: { get: () => top } });
+      (component as any).vv = vv;
+      const ta = q('[data-testid="composer"]') as HTMLTextAreaElement;
+      ta.focus();
+      (component as any).onViewportChange();                          // keyboard still closed
+      expect(el().classList).not.toContain('kb-open');
+
+      height = window.innerHeight - 320; top = 40;                    // keyboard up, visible area panned
+      (component as any).onViewportChange();
+      expect(el().classList).toContain('kb-open');
+      expect(document.body.classList).toContain('nx-chat-typing');
+      expect(el().style.getPropertyValue('--vvh')).toBe(Math.round(height) + 'px');
+      expect(el().style.getPropertyValue('--vvt')).toBe('40px');
+
+      ta.blur(); height = window.innerHeight; top = 0;              // keyboard down
+      (component as any).onViewportChange();
+      expect(el().classList).not.toContain('kb-open');
+      expect(document.body.classList).not.toContain('nx-chat-typing');
+      end();
+    }));
+
+    it('leaving the page never leaves the bottom navigation hidden', fakeAsync(() => {
+      init();
+      document.body.classList.add('nx-chat-typing');
+      fixture.destroy();
+      expect(document.body.classList).not.toContain('nx-chat-typing');
+      tick(2000); discardPeriodicTasks();
+    }));
+
+    it('measures the bottom navigation so an open chat ends above it', fakeAsync(() => {
+      const bar = document.createElement('nav');
+      bar.className = 'tab-bar';
+      bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:62px';
+      document.body.appendChild(bar);
+      init();
+      component.fitToScreen();
+      expect(el().style.getPropertyValue('--tabbar')).toBe('62px');
+      expect(el().classList).toContain('has-tabbar');
+      bar.remove();
+      component.fitToScreen();
+      expect(el().style.getPropertyValue('--tabbar')).toBe('0px');
+      end();
+    }));
+
+    it('the profile button opens the company page of a recruiter and the profile of a job seeker', fakeAsync(() => {
+      sessionStorage.setItem('role', 'DEF-USERS');
+      const list = conversations();
+      (list.data[0] as any).role_code = 'DEF-CLIENT';
+      chat.getConversations.and.returnValue(of(list));
+      init();
+      qa('.msgr-side .conv')[0].click(); tick(); fixture.detectChanges();
+      expect(q('.chat-head .prof')!.getAttribute('href')).toBe('/DEF-USERS/client_profile/702');
+      (q('.chat-head .back') as HTMLButtonElement).click(); fixture.detectChanges();
+      qa('.msgr-side .conv')[1].click(); tick(); fixture.detectChanges();
+      expect(q('.chat-head .prof')!.getAttribute('href')).toBe('/DEF-USERS/profile/703');
+      end();
+    }));
+
     it('shows the list first; opening a chat adds chat-open; Back returns to the list', fakeAsync(() => {
       init();
       expect(q('.msgr')!.classList).not.toContain('chat-open');
@@ -524,7 +619,7 @@ describe('MessengerChatComponent (Messages page)', () => {
       end();
     }));
 
-    [320, 390].forEach(width => {
+    [320, 360, 375, 390, 414, 430].forEach(width => {
       it('does not overflow horizontally at ' + width + 'px, list or chat', fakeAsync(() => {
         init();
         const host = el();

@@ -27,7 +27,7 @@ export function shareJobText(d: ShareJobData): string {
 export class ShareJobDialogComponent {
   @ViewChild('linkInput') linkInput?: ElementRef<HTMLInputElement>;
 
-  copyState: 'idle' | 'copied' | 'manual' = 'idle';
+  copyState: 'idle' | 'copied' | 'manual' | 'messenger' = 'idle';
   readonly canNativeShare = typeof navigator !== 'undefined' && typeof (navigator as any).share === 'function';
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: ShareJobData, private ref: MatDialogRef<ShareJobDialogComponent>,
@@ -88,6 +88,17 @@ export class ShareJobDialogComponent {
       }
       this.copyState = 'manual';
     }
+  }
+
+  /**
+   * Desktop Messenger without a Facebook App ID: Facebook has no official address that fills in a Messenger
+   * message on desktop without one, so the link is copied first and Messenger opens in a new tab to paste it.
+   * (Copy before opening: once the new tab has focus the page may no longer write to the clipboard.)
+   */
+  async messengerWeb(): Promise<void> {
+    await this.copy();
+    if (this.copyState === 'copied') { this.copyState = 'messenger'; }
+    window.open('https://www.messenger.com/', '_blank', 'noopener');
   }
 
   selectLink(ev: Event): void { (ev.target as HTMLInputElement).select(); }

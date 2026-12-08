@@ -38,6 +38,8 @@ import { _url } from 'src/global-variables';
 import { ProfileImageService } from 'src/app/services/Profile/profile-image.service';
 import { applyMyReaction, emptySummary } from 'src/app/ComponentSharedUI/Reactions/reaction-meta';
 import { privacyOf } from 'src/app/ComponentSharedUI/Public/post-privacy';
+import { profileLink } from 'src/app/ComponentSharedUI/Public/profile-link';
+import { PostShareActions } from 'src/app/ComponentSharedUI/Public/post-share-dialog/post-share-dialog.component';
 
 interface Reaction {
   emoji: string;
@@ -92,7 +94,8 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
     private postDataservices: PostUploadImagesService,
     private alert: NotificationsService,
     private profileImages: ProfileImageService,
-    private lightbox: ImageLightboxService
+    private lightbox: ImageLightboxService,
+    private shareActions: PostShareActions
   ) { }
 
   hoverVisible = false;
@@ -177,8 +180,13 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   formatPost(post: any) {
+    const media = (list: any[]) => (list || []).map((m: any) => ({ ...m, path_url: this.normalize(m.path_url) }));
     return {
       ...post,
+      shared: post.shared?.available ? { ...post.shared, images: media(post.shared.images), videos: media(post.shared.videos) } : post.shared,
+      shares_count: post.shares_count ?? 0,
+      saved: !!post.saved,
+      saveBusy: false,
       photo_pic: post.profile_pic || post.photo_pic,
       expanded: false,
       showComments: false,
@@ -240,6 +248,7 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   // ================= REACTIONS (Facebook style) =================
   /** icon + label + hint for a post's visibility (Public / Friends / Private) */
   readonly privacyOf = privacyOf;
+  readonly profileLink = profileLink;
 
   onReact(post: any, label: string): void { this.setPostReaction(post, label); }
   onUnreact(post: any): void { this.setPostReaction(post, null); }
@@ -348,7 +357,30 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
 
+  // ================= SHARING =================
+  /** Share popup: Share to Feed (repost), Copy link and the other sites. A new repost goes to the top of the feed. */
+  share(post: any): void {
+    this.shareActions.openShare(post).subscribe(r => {
+      if (!r?.reposted) { return; }
+      const fresh = this.formatPost(r.reposted);
+      const root = fresh.shared?.id;
+      // every card of the same original shows the new share count
+      this.posts = [fresh, ...this.posts.filter(p => p.id !== fresh.id).map(p =>
+        root && (p.id === root || p.shared?.id === root) ? { ...p, shares_count: fresh.shares_count } : p)];
+    });
+  }
+
+  copyLink(post: any): void { this.shareActions.copyLink(post); }
+  toggleSave(post: any): void { this.shareActions.toggleSave(post); }
+
   onEditPost(post: any) {
+    // a repost only has my message and its privacy: edited in the share composer, not the post composer
+    if (post.is_repost) {
+      this.shareActions.openShare(post, 'edit').subscribe(r => {
+        if (r?.updated) { Object.assign(post, { caption: r.updated.caption, status: r.updated.status, updated_at: r.updated.updated_at, expanded: false }); }
+      });
+      return;
+    }
     const dialogConfig = new MatDialogConfig();
     dialogConfig.disableClose = true;
     dialogConfig.autoFocus = false;

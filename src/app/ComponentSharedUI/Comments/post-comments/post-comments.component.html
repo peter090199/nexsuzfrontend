@@ -108,13 +108,15 @@
 
 <!-- one comment or reply -->
 <ng-template #row let-item let-parent="parent">
-  <img class="avatar" [class.sm]="!!parent" [src]="item.profile_pic || defaultAvatar" nxFallback [alt]="item.fullname" />
+  <a class="author" [routerLink]="profileLink(item.code, item.role_code)" [attr.aria-label]="'Open the profile of ' + item.fullname">
+    <img class="avatar" [class.sm]="!!parent" [src]="item.profile_pic || defaultAvatar" nxFallback [alt]="item.fullname" />
+  </a>
 
   <div class="body">
     <!-- view -->
     <div class="bubble-wrap" *ngIf="!item.editing">
       <div class="bubble">
-        <span class="name">{{ item.fullname }}</span>
+        <a class="name author" [routerLink]="profileLink(item.code, item.role_code)" data-no-translate>{{ item.fullname }}</a>
         <p class="text" *ngIf="item.comment">{{ item.comment }}</p><app-see-translation [text]="item.comment"></app-see-translation>
         <a class="attachment" *ngIf="item.attachment_url" [href]="item.attachment_url" target="_blank" rel="noopener">
           <img [src]="item.attachment_url" alt="Photo in comment" loading="lazy" />

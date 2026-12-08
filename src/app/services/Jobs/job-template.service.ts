@@ -8,6 +8,15 @@ export type SectionKey = 'summary' | 'responsibilities' | 'qualifications' | 'ed
 
 export interface TemplateSection { key: SectionKey; label: string; enabled: boolean; }
 
+export type MobileLayout = 'stacked' | 'cards' | 'compact' | 'tabs';
+
+export const MOBILE_LAYOUTS: { value: MobileLayout; label: string; icon: string; hint: string }[] = [
+  { value: 'stacked', label: 'Stacked', icon: 'view_stream', hint: 'All sections one after another (the classic look).' },
+  { value: 'cards', label: 'Cards', icon: 'view_agenda', hint: 'Each section in its own card with space between.' },
+  { value: 'compact', label: 'Compact', icon: 'unfold_less', hint: 'Section headings that open and close; the first one starts open.' },
+  { value: 'tabs', label: 'Tabs', icon: 'tab', hint: 'A scrollable tab bar; one section at a time.' },
+];
+
 export interface TemplateTheme {
   preset?: string;
   primary: string; accent: string; background: string; surface: string; text: string;
@@ -18,6 +27,8 @@ export interface TemplateTheme {
   headerStyle: 'gradient' | 'solid' | 'plain';
   backgroundStyle: 'solid' | 'soft' | 'gradient';
   layout: 'single' | 'two_column' | 'sidebar';
+  /** how the sections look on phones (under 620px wide); missing = 'stacked', the original look */
+  mobileLayout?: MobileLayout;
 }
 
 export interface JobTemplate {
@@ -54,7 +65,7 @@ export const FONTS: { value: string; label: string; stack: string }[] = [
 
 const base = (o: Partial<TemplateTheme> & { preset: string; primary: string; accent: string }): TemplateTheme => ({
   background: '#f3f2ef', surface: '#ffffff', text: '#1b2a4a', font: 'verdana', radius: 14,
-  buttonStyle: 'filled', buttonShape: 'pill', headerStyle: 'gradient', backgroundStyle: 'solid', layout: 'single', ...o,
+  buttonStyle: 'filled', buttonShape: 'pill', headerStyle: 'gradient', backgroundStyle: 'solid', layout: 'single', mobileLayout: 'stacked', ...o,
 });
 
 /** predefined themes the master admin can start from */

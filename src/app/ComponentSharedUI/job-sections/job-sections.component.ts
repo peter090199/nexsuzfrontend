@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
-import { JobTemplate, SectionKey } from 'src/app/services/Jobs/job-template.service';
+import { JobTemplate, MobileLayout, SectionKey } from 'src/app/services/Jobs/job-template.service';
 
 export interface SectionQuestion {
   question_text: string;
@@ -42,6 +42,25 @@ export class JobSectionsComponent {
   get legacy(): boolean { return !this.template; }
 
   get layout(): string { return this.template?.theme?.layout || 'single'; }
+
+  /** phone layout (applies under 620px wide, see the CSS); jobs without a template keep the stacked look */
+  get mobile(): MobileLayout { return this.template?.theme?.mobileLayout || 'stacked'; }
+
+  // Compact: which sections are open (null = only the first one)
+  private opened: Set<SectionKey> | null = null;
+  isOpen(key: SectionKey): boolean { return this.opened ? this.opened.has(key) : this.shown[0]?.key === key; }
+  toggle(key: SectionKey): void {
+    const next = new Set(this.opened ?? (this.shown[0] ? [this.shown[0].key] : []));
+    if (next.has(key)) { next.delete(key); } else { next.add(key); }
+    this.opened = next;
+  }
+
+  // Tabs: the selected section (falls back to the first one shown)
+  active: SectionKey | null = null;
+  get activeKey(): SectionKey | null {
+    const list = this.shown;
+    return list.some(s => s.key === this.active) ? this.active : (list[0]?.key ?? null);
+  }
 
   get skills(): string[] {
     const raw = this.job?.required_skills;

@@ -5,7 +5,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { NexsuzTestingModule } from 'src/testing/nexsuz-testing.module';
 import { _url } from 'src/global-variables';
 
-import { LanguageService, languageForCountry, matchBrowserLanguage, NexsuzTranslateLoader, withoutCoveredContent } from './language.service';
+import { LanguageService, languageForCountry, SHIPPED_LANGUAGE_FILES, matchBrowserLanguage, NexsuzTranslateLoader, withoutCoveredContent } from './language.service';
 import { MenuLabelPipe } from './menu-label.pipe';
 
 describe('database texts', () => {
@@ -27,15 +27,37 @@ describe('Language support', () => {
   });
   afterEach(() => { localStorage.removeItem('language'); sessionStorage.removeItem('nx-dir'); sessionStorage.removeItem('nx-lang'); document.documentElement.dir = 'ltr'; });
 
-  it('merges the base file, the country file and the saved texts, and ignores what is missing', () => {
+  it('merges the base file and the saved texts, and never asks for a file that is not shipped (no 404 in the console)', () => {
     let result: any;
     new NexsuzTranslateLoader(TestBed.inject(HttpClient)).getTranslation('fr-CA').subscribe(r => result = r);
 
     http.expectOne('./assets/i18n/fr.json').flush({ a: 'base', b: 'base', c: 'base' });
-    http.expectOne('./assets/i18n/fr-CA.json').flush('', { status: 404, statusText: 'Not found' });
+    http.expectNone('./assets/i18n/fr-CA.json');
     http.expectOne(`${_url}i18n/translations/fr-CA`).flush({ data: { b: 'saved', c: 'variant' } });
 
     expect(result).toEqual({ a: 'base', b: 'saved', c: 'variant' });
+  });
+
+  it('English (en-US) loads en.json only, and a country file is used when it is shipped', () => {
+    const loader = new NexsuzTranslateLoader(TestBed.inject(HttpClient));
+    loader.getTranslation('en-US').subscribe();
+    http.expectOne('./assets/i18n/en.json').flush({});
+    http.expectNone('./assets/i18n/en-US.json');
+    http.expectOne(`${_url}i18n/translations/en-US`).flush({ data: {} });
+
+    let zh: any;
+    loader.getTranslation('zh-TW').subscribe(r => zh = r);
+    http.expectNone('./assets/i18n/zh.json');
+    http.expectOne('./assets/i18n/zh-TW.json').flush({ hello: '你好' });
+    http.expectOne(`${_url}i18n/translations/zh-TW`).flush({ data: {} });
+    expect(zh).toEqual({ hello: '你好' });
+  });
+
+  it('every listed language file is really shipped', async () => {
+    for (const code of SHIPPED_LANGUAGE_FILES) {
+      const res = await fetch(`/assets/i18n/${code}.json`);
+      expect(res.ok).withContext(code + '.json').toBeTrue();
+    }
   });
 
   it('shows a menu label as stored when there is no translation', () => {

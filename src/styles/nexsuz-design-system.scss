@@ -80,7 +80,15 @@ body {
   overflow-y: visible;
   overscroll-behavior-y: none;
   -webkit-overflow-scrolling: touch;
+  // Ionic's global CSS (index.html, CDN) sets "body { transform: translateZ(0) }". A transform on <body> makes every
+  // position:fixed element (Material dialogs, menus, tooltips, sticky bars) position against the SCROLLED body instead
+  // of the screen, so on pages where the body scrolls (public job pages) a popup opened lower down appeared off-screen.
+  transform: none;
 }
+
+/* Share job popup (ShareJobDialogComponent) */
+.nx-share-dialog .mat-dialog-container { border-radius: 16px; padding: 20px 22px; }
+@media (max-width: 480px) { .nx-share-dialog .mat-dialog-container { padding: 16px; } }
 // Pages that scroll inside an app shell (e.g. .page-content) opt in with .nx-scroll
 .nx-scroll { overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; min-height: 0; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
@@ -330,3 +338,18 @@ pre, code { max-width: 100%; overflow-x: auto; }
 
 /* CV import preview dialog: it draws its own header and footer, so the dialog frame has no padding of its own */
 .cvi-panel .mat-dialog-container { padding: 0 !important; overflow: hidden; border-radius: 16px; }
+
+/* Settings > Job templates: Android phone pop-up (the phone frame is styled in the component) */
+.nx-phone-backdrop { background: rgba(8, 14, 26, .82); }
+.nx-phone-dialog .mat-dialog-container {
+  padding: 12px 8px !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  overflow: visible;
+  max-height: 100vh;
+}
+
+/* Messages on phones: while the keyboard is open in a chat, the bottom navigation steps aside so the message box sits
+   right above the keyboard (set and cleared by the messenger component) */
+body.nx-chat-typing .tab-bar { display: none !important; }

@@ -1107,3 +1107,64 @@ mat-form-field mat-icon[matPrefix] {
 @media (max-width: 600px) { .cm-hero { padding: 16px !important; } .cm-hero-text strong { font-size: 16px; } .cm-state { align-self: flex-start; } .cm-compare { grid-template-columns: 1fr; } }
 
 .st-country { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+
+/* ---- Account section: responsive grid ----
+   Language card spans the row; the detail cards sit side by side on wide
+   screens (the .st-content auto-fit grid) and their fields reflow 1–4 columns
+   with the card's own width. */
+.st-content .st-wide { grid-column: 1 / -1; }
+.st-locale {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 24px;
+}
+.st-locale app-translate { flex: 1 1 240px; max-width: 360px; min-width: 0; }
+.st-locale .st-country { flex: 0 1 auto; flex-wrap: wrap; }
+.st-locale ::ng-deep .lang-select { width: 100%; }
+
+.st-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 4px 16px;
+  align-items: start;
+}
+.st-grid .st-fact {
+  align-self: center;
+  padding: 10px 12px;
+  margin-bottom: 22px; /* lines up with the form fields' hint space */
+  border: 1px dashed #d6e1ef;
+  border-radius: 8px;
+  background: #f8fafd;
+}
+.st-facts { grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); }
+.st-facts.one { grid-template-columns: 1fr; }
+
+@media (max-width: 600px) {
+  .st-locale { flex-direction: column; align-items: stretch; }
+  .st-locale app-translate { max-width: none; flex-basis: auto; }
+  .st-actions button { flex: 1 1 auto; }
+}
+
+/* ---- Account details: width-responsive field layout ----
+   Media queries, not @container: Angular 13 style scoping can't parse @container.
+   >= 1100px : 6-col track -> names 3 per row, email/profession 2, company/website/role 3
+   520-1099px: 2 per row, the last odd item fills the row
+   <  520px  : 1 per row */
+.st-details-grid { grid-template-columns: minmax(0, 1fr); }
+.st-details-grid > * { min-width: 0; }
+
+@media (min-width: 520px) {
+  .st-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-details-grid > .sd-third:last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .st-details-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .st-details-grid > .sd-name,
+  .st-details-grid > .sd-third,
+  .st-details-grid > .sd-third:last-child { grid-column: span 2; }
+  .st-details-grid > .sd-half { grid-column: span 3; }
+}
+
+/* read-only field (Account details > sign-in email) */
+.st-readonly input { cursor: default; color: #4a5875; }
+.st-readonly mat-icon[matSuffix] { color: #9aa7bd; font-size: 18px; width: 18px; height: 18px; }

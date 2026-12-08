@@ -725,7 +725,6 @@ export class SettingsComponent implements OnInit {
   // ---------- Account details (DEF-ADMIN and DEF-MASTERADMIN edit everything except the role) ----------
   detailsForm!: FormGroup;
   savingDetails = false;
-  hideDetailsPw = true;
   detailsError = '';
 
   private buildDetailsForm(): void {

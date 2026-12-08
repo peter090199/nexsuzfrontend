@@ -2,7 +2,7 @@ import { Component, HostListener, OnInit, AfterViewInit, OnDestroy, ElementRef, 
 import { FormControl } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
 import { CurriculumVitaeService } from 'src/app/services/CV/curriculum-vitae.service';
 import { SharedRoutinesService } from 'src/app/services/Function/shared-routines.service';
@@ -130,6 +130,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   constructor(
     private router: Router,
+    private route: ActivatedRoute,
     private dialog: MatDialog,
     private auth: AuthService,
     private cv: CurriculumVitaeService,
@@ -159,7 +160,49 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
       ?? document.querySelector('.page-content');
 
     this.initScrollReveal();
+    this.scrollToArrivalSection();
   }
+
+  /**
+   * Arriving with a section in the address (e.g. "Find jobs" on a public job page -> /#jobs-section, or a shared
+   * link): open that section instead of the top of the page. Only the page's own section ids are accepted.
+   */
+  private scrollToArrivalSection(): void {
+    const id = this.route.snapshot.fragment;
+    if (!id || !/^[a-z-]+-section$/.test(id)) { return; }
+    const root = this.scrollContainer;
+
+    const pin = () => {
+      const el = document.getElementById(id);
+      if (!el) { return; }
+      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      this.activeSection = id;
+    };
+
+    // The sections ABOVE (stats, pricing, the job list itself) load their data after the page opens and grow taller,
+    // which would push the target down again. Keep it in view while the page settles (max ~3 s), and stop at once
+    // when the visitor scrolls, taps or uses the keyboard themselves.
+    const stop = () => {
+      this.arrivalResize?.disconnect();
+      this.arrivalResize = undefined;
+      this.arrivalTimers.forEach(t => clearTimeout(t));
+      this.arrivalTimers = [];
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => root?.removeEventListener(e, stop));
+    };
+    this.arrivalStop = stop;
+    ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(e => root?.addEventListener(e, stop, { passive: true }));
+
+    if (typeof ResizeObserver !== 'undefined' && root) {
+      this.arrivalResize = new ResizeObserver(() => pin());
+      Array.from(root.children).forEach(c => this.arrivalResize!.observe(c));
+    }
+    this.arrivalTimers = [50, 300, 800, 1500].map(ms => setTimeout(pin, ms));
+    this.arrivalTimers.push(setTimeout(stop, 3000));
+  }
+
+  private arrivalResize?: ResizeObserver;
+  private arrivalTimers: any[] = [];
+  private arrivalStop?: () => void;
 
   /** who is signed in on this tab (nothing is shown, and nothing is requested, when nobody is) */
   private loadAccount(): void {
@@ -184,6 +227,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.revealObserver?.disconnect();
     this.mutationObserver?.disconnect();
+    this.arrivalStop?.();
     if (this.mutationRaf) cancelAnimationFrame(this.mutationRaf);
   }
 

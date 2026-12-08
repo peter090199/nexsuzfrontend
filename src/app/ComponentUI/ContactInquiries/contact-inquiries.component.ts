@@ -3,7 +3,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { Subject, Subscription } from 'rxjs';
 import { debounceTime, distinctUntilChanged } from 'rxjs/operators';
 import {
-  ATTACH_EXT, ATTACH_MAX_BYTES, ATTACH_MAX_FILES, AttachmentInfo, ContactInquiriesService, InquiryDetail, InquiryRow, ThreadMessage
+  ATTACH_EXT, ATTACH_MAX_BYTES, ATTACH_MAX_FILES, AttachmentInfo, ContactInquiriesService, InquiryDetail, InquiryRow, MailboxStatus, ThreadMessage
 } from './contact-inquiries.service';
 
 type Filter = 'all' | 'unread' | 'new' | 'read' | 'replied' | 'closed';
@@ -45,7 +45,12 @@ export class ContactInquiriesComponent implements OnInit, OnDestroy {
   /** Who is signed in decides whether permanent delete is offered (the server enforces it too). */
   isMaster = sessionStorage.getItem('role') === 'DEF-MASTERADMIN';
 
+  /** reading visitors' email answers from the business mailbox */
+  mailbox?: MailboxStatus;
+  checking = false;
+
   private search$ = new Subject<string>();
+  private poll?: ReturnType<typeof setInterval>;
   private sub = new Subscription();
 
   constructor(private api: ContactInquiriesService, private snack: MatSnackBar) { }
@@ -53,8 +58,59 @@ export class ContactInquiriesComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.sub.add(this.search$.pipe(debounceTime(300), distinctUntilChanged()).subscribe(() => this.reload()));
     this.reload();
+    this.loadMailbox();
+    // the server reads the mailbox every minute: show new answers without a page reload
+    this.poll = setInterval(() => { if (!document.hidden) { this.quietRefresh(); } }, 60000);
   }
-  ngOnDestroy(): void { this.sub.unsubscribe(); }
+  ngOnDestroy(): void { this.sub.unsubscribe(); if (this.poll) { clearInterval(this.poll); } }
+
+  // ---------- email answers ----------
+  loadMailbox(): void {
+    this.api.mailbox().subscribe({ next: r => this.mailbox = r.data, error: () => { /* the button still works */ } });
+  }
+
+  /** read the business mailbox now and show what came in */
+  checkMail(): void {
+    if (this.checking) { return; }
+    this.checking = true;
+    this.api.checkMail().subscribe({
+      next: r => {
+        this.checking = false; this.mailbox = r.mailbox; this.say(r.message);
+        if (r.added) { this.reload(); if (this.selected && !this.composing) { this.refreshOpen(); } }
+      },
+      error: e => {
+        this.checking = false;
+        if (e?.error?.mailbox) { this.mailbox = e.error.mailbox; }
+        this.say(ContactInquiriesService.errorMessage(e, 'Could not check the mailbox.'), false);
+      }
+    });
+  }
+
+  get mailboxHint(): string {
+    const m = this.mailbox;
+    if (!m) { return 'Read email replies from visitors now'; }
+    if (!m.enabled) { return 'Reading email replies is switched off on the server'; }
+    if (!m.configured) { return 'Not set up yet. Missing: ' + m.missing.join(', '); }
+    return 'Read email replies from ' + (m.host || 'the mailbox') + ' now (also automatic every minute)';
+  }
+
+  /** list refresh without the loading bar; the open inquiry is refreshed when something new arrived */
+  private quietRefresh(): void {
+    if (this.busy || this.page !== 1) { return; }
+    this.api.list({ q: this.search.trim(), status: this.filter, archived: this.archived, mine: this.mine, page: 1 }).subscribe({
+      next: r => {
+        const open = this.selected ? r.data.find(x => x.id === this.selected!.id) : undefined;
+        this.rows = r.data; this.counts = r.counts; this.total = r.meta.total; this.lastPage = r.meta.last_page;
+        if (open && this.selected && open.last_activity_at !== this.selected.last_activity_at && !this.composing && !this.busy) { this.refreshOpen(); }
+      },
+      error: () => { /* try again next minute */ }
+    });
+  }
+
+  private refreshOpen(): void {
+    if (!this.selected) { return; }
+    this.api.get(this.selected.id).subscribe({ next: r => { this.selected = r.data; this.scrollThread(); }, error: () => { /* keep what is shown */ } });
+  }
 
   get unread(): number { return this.api.unread$.value; }
   onSearch(v: string): void { this.search = v; this.search$.next(v.trim()); }

@@ -77,7 +77,7 @@
         <mat-icon class="promo-icon">work_outline</mat-icon>
         <h3>Looking for a job?</h3>
         <p>Browse open positions that match your profile.</p>
-        <a class="pill-btn ghost" routerLink="../jobs">Explore jobs</a>
+        <a class="pill-btn ghost" routerLink="../search" [queryParams]="{ type: 'jobs' }">Explore jobs</a>
       </div>
     </div>
   </aside>

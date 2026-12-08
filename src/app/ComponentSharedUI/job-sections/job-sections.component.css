@@ -32,3 +32,54 @@ ol { margin: 6px 0 0; padding-left: 20px; display: flex; flex-direction: column;
   .js.side { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 6px; align-items: start; }
   .js.side .js-side { border-left: 1px solid color-mix(in srgb, var(--jt-text, #1b2a4a) 12%, transparent); }
 }
+
+/* ---- phone layouts (template theme.mobileLayout), only when the job is shown under 620px wide ----
+   Angular 13 leaves @container rules unscoped, so every selector in them starts with a .js-… class. */
+.js-tabs { display: none; }
+.js-toggle { all: unset; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; box-sizing: border-box; pointer-events: none; }
+.js-chev { display: none; }
+
+@container (max-width: 619.98px) {
+  /* Cards: each section in its own card */
+  .js.m-cards .js-main, .js.m-cards .js-side { display: flex; flex-direction: column; gap: 10px; padding: 10px; }
+  .js.m-cards .js-side { padding-top: 0; }
+  .js.m-cards .jt-sec {
+    margin: 0; padding: 14px 16px;
+    background: var(--jt-surface, #fff);
+    border: 1px solid color-mix(in srgb, var(--jt-text, #1b2a4a) 10%, transparent);
+    border-radius: var(--jt-radius, 14px);
+    box-shadow: 0 2px 8px rgba(20, 40, 80, .07);
+  }
+  .js.m-cards .jt-sec.questions { border-top-style: solid; margin-top: 0; }
+
+  /* Compact: headings open and close their section */
+  .js.m-compact .jt-sec { padding: 0 16px; border-bottom: 1px solid color-mix(in srgb, var(--jt-text, #1b2a4a) 10%, transparent); }
+  .js.m-compact .jt-sec.questions { margin-top: 0; border-top: 0; }
+  .js.m-compact .js-head { margin: 0; }
+  .js.m-compact .js-toggle { pointer-events: auto; cursor: pointer; min-height: 48px; }
+  .js.m-compact .js-toggle:focus-visible { outline: 2px solid var(--jt-primary, #0a66c2); outline-offset: 2px; border-radius: 4px; }
+  .js.m-compact .js-chev { display: block; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .2s ease; }
+  .js.m-compact .js-toggle[aria-expanded="true"] .js-chev { transform: rotate(-135deg); }
+  .js.m-compact .js-body { padding-bottom: 12px; }
+  .js.m-compact .jt-sec.closed .js-body { display: none; }
+
+  /* Tabs: scrollable tab bar, one section at a time */
+  .js.m-tabs .js-tabs {
+    display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+    padding: 10px 12px; position: sticky; top: 0; z-index: 1;
+    background: var(--jt-surface, #fff);
+    border-bottom: 1px solid color-mix(in srgb, var(--jt-text, #1b2a4a) 10%, transparent);
+  }
+  .js.m-tabs .js-tabs::-webkit-scrollbar { display: none; }
+  .js.m-tabs .js-tab {
+    flex: none; padding: 8px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+    font: inherit; font-size: 12.5px; font-weight: 700;
+    color: var(--jt-primary, #0a66c2); background: transparent;
+    border: 1px solid color-mix(in srgb, var(--jt-primary, #0a66c2) 35%, transparent);
+  }
+  .js.m-tabs .js-tab.on { background: var(--jt-primary, #0a66c2); border-color: var(--jt-primary, #0a66c2); color: #fff; }
+  .js.m-tabs .jt-sec.inactive { display: none; }
+  .js.m-tabs .jt-sec { padding-bottom: 18px; }
+  .js.m-tabs .jt-sec.questions { margin-top: 0; border-top: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .js-chev { transition: none; } }

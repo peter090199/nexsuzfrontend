@@ -280,6 +280,8 @@ export class SideBarPanelComponent implements OnInit, OnDestroy {
   // ================= UI STATE =================
   sidebarOpen = true;
   isMobile = false;
+  /** a tab stays highlighted on its page whatever the query string (e.g. Messaging opened with ?user=5) */
+  readonly tabActiveOptions = { paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' } as const;
 
   // ================= MENU =================
   menuItems: any[] = [];

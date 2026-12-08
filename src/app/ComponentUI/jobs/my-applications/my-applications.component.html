@@ -46,7 +46,7 @@
     <mat-icon>work_outline</mat-icon>
     <strong>You haven't applied for any jobs yet</strong>
     <span>When you apply for a job, you can follow its progress here.</span>
-    <a mat-flat-button color="primary" routerLink="../jobs"><mat-icon>search</mat-icon> Find jobs</a>
+    <a mat-flat-button color="primary" routerLink="../search" [queryParams]="{ type: 'jobs' }"><mat-icon>search</mat-icon> Find jobs</a>
   </div>
   <div class="ma-state" *ngIf="!loading && !failed && items.length && !visible.length">
     <mat-icon>search_off</mat-icon><strong>No applications match</strong>

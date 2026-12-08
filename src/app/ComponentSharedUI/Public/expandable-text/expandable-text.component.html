@@ -1,0 +1,4 @@
+<div #box class="xt-text" [class.collapsed]="!expanded" [style.-webkit-line-clamp]="expanded ? null : lines"
+  [style.line-clamp]="expanded ? null : lines" data-no-translate>{{ text }}</div>
+<button type="button" class="xt-toggle" *ngIf="overflowing" (click)="toggle($event)" [attr.aria-expanded]="expanded"
+  data-testid="show-more">{{ expanded ? 'Show less' : 'Show more' }}</button>

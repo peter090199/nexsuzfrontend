@@ -46,7 +46,7 @@ describe('My Job Applications', () => {
   it('shows an empty state with a way to find jobs', () => {
     flush([]);
     expect(el().textContent).toContain("You haven't applied for any jobs yet");
-    expect(el().querySelector('a[routerLink="../jobs"]')).not.toBeNull();
+    expect(el().querySelector('a[routerLink="../search"]')).not.toBeNull();
   });
 
   it('builds the progress timeline: reached steps dated, a rejection ends it', () => {

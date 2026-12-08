@@ -1,5 +1,15 @@
-<nav class="crumbs" aria-label="Breadcrumb"><span>System</span><mat-icon>chevron_right</mat-icon><b>Contact Inquiries</b>
-    <span class="count-pill" *ngIf="unread" aria-live="polite">{{ unread }} unread</span></nav>
+<header class="page-head">
+    <div class="ph-text">
+        <nav class="crumbs" aria-label="Breadcrumb"><span>System</span><mat-icon>chevron_right</mat-icon><span>Contact Inquiries</span></nav>
+        <h1>Contact Inquiries</h1>
+        <p>Messages sent through the website Contact Us form.</p>
+    </div>
+    <div class="ph-stats" aria-live="polite">
+        <div class="ph-stat"><b>{{ count('all') }}</b><span>Total</span></div>
+        <div class="ph-stat accent"><b>{{ unread }}</b><span>Unread</span></div>
+        <div class="ph-stat"><b>{{ count('replied') }}</b><span>Replied</span></div>
+    </div>
+</header>
 
 <div class="shell" [class.detail-open]="showDetail">
 
@@ -18,6 +28,20 @@
             <div class="toggles">
                 <mat-slide-toggle [checked]="mine" (change)="toggleMine()">Assigned to me</mat-slide-toggle>
                 <mat-slide-toggle [checked]="archived" (change)="toggleArchived()">Archived</mat-slide-toggle>
+            </div>
+            <!-- visitors' email answers: read from the business mailbox (automatic every minute, or now) -->
+            <div class="mailbox" [class.off]="mailbox && !mailbox.configured">
+                <button mat-stroked-button type="button" class="check-btn" (click)="checkMail()" [disabled]="checking" [matTooltip]="mailboxHint">
+                    <mat-spinner *ngIf="checking" diameter="16"></mat-spinner><mat-icon *ngIf="!checking">{{ mailbox && !mailbox.configured ? 'mail_lock' : 'move_to_inbox' }}</mat-icon>
+                    {{ checking ? 'Checking…' : 'Check mailbox' }}</button>
+                <small class="mb-status" *ngIf="mailbox as m" aria-live="polite">
+                    <ng-container *ngIf="!m.configured">Email replies not set up</ng-container>
+                    <ng-container *ngIf="m.configured && m.last_check as c">
+                        <mat-icon [class.bad]="!c.ok">{{ c.ok ? 'check_circle' : 'error_outline' }}</mat-icon>
+                        <span [title]="c.message">{{ c.ok ? 'Checked' : 'Failed' }} {{ c.at | date:'h:mm a' }}</span>
+                    </ng-container>
+                    <ng-container *ngIf="m.configured && !m.last_check">Checks automatically</ng-container>
+                </small>
             </div>
         </div>
 
@@ -59,19 +83,28 @@
             <header class="d-head">
                 <button mat-icon-button class="back" type="button" (click)="back()" aria-label="Back to the list"><mat-icon>arrow_back</mat-icon></button>
                 <div class="d-title">
-                    <h2>{{ s.subject }}</h2>
-                    <div class="meta">
+                    <div class="d-tags">
                         <span class="badge" [ngClass]="'st-' + s.status">{{ s.status }}</span>
-                        <span class="num">{{ s.number }}</span>
                         <span *ngIf="s.archived" class="badge st-archived">archived</span>
-                        <span><mat-icon>person</mat-icon>{{ s.name }}</span>
-                        <a [href]="'mailto:' + s.email"><mat-icon>mail</mat-icon>{{ s.email }}</a>
-                        <span *ngIf="s.phone"><mat-icon>call</mat-icon>{{ s.phone }}</span>
-                        <span><mat-icon>schedule</mat-icon>{{ s.created_at | date:'medium' }}</span>
-                        <span *ngIf="s.assigned_name"><mat-icon>assignment_ind</mat-icon>{{ s.assigned_name }}</span>
+                        <span class="num">{{ s.number }}</span>
                     </div>
+                    <h2>{{ s.subject }}</h2>
                 </div>
             </header>
+
+            <!-- sender card -->
+            <div class="contact-card">
+                <span class="avatar" aria-hidden="true">{{ initials(s.name) }}</span>
+                <div class="cc-main">
+                    <b>{{ s.name }}</b>
+                    <a [href]="'mailto:' + s.email">{{ s.email }}</a>
+                </div>
+                <dl class="cc-facts">
+                    <div *ngIf="s.phone"><dt><mat-icon>call</mat-icon>Phone</dt><dd><a [href]="'tel:' + s.phone">{{ s.phone }}</a></dd></div>
+                    <div><dt><mat-icon>schedule</mat-icon>Received</dt><dd>{{ s.created_at | date:'MMM d, y, h:mm a' }}</dd></div>
+                    <div><dt><mat-icon>assignment_ind</mat-icon>Assigned</dt><dd>{{ s.assigned_name || 'Nobody' }}</dd></div>
+                </dl>
+            </div>
 
             <div class="state warn" *ngIf="!s.notified && s.notify_error" role="status"><mat-icon>warning_amber</mat-icon>
                 <span>The "new inquiry" email to the business inbox was not sent: {{ s.notify_error }}</span></div>
@@ -103,6 +136,7 @@
                             <b>{{ m.direction === 'in' ? (m.from_name || m.from_email) : (m.sent_by || 'Administrator') }}</b>
                             <small>{{ m.from_email }} <mat-icon>arrow_right_alt</mat-icon> {{ m.to_email }}</small>
                         </div>
+                        <span class="badge st-email" *ngIf="m.direction === 'in' && m.source === 'email'" matTooltip="The visitor answered by email"><mat-icon>alternate_email</mat-icon>Via email</span>
                         <span class="badge" *ngIf="m.direction === 'out'" [ngClass]="m.status === 'sent' ? 'st-sent' : 'st-failed'"><mat-icon>{{ m.status === 'sent' ? 'check' : 'error_outline' }}</mat-icon>{{ m.status === 'sent' ? 'Sent' : 'Failed' }}</span>
                         <time>{{ m.created_at | date:'MMM d, y, h:mm a' }}</time>
                     </div>

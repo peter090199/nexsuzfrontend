@@ -39,7 +39,7 @@ import { NetworkingComponent } from './ComponentUI/networking/networking.compone
 import { ChatUIComponent } from './chat-ui/chat-ui.component';
 import { SettingsComponent } from './ComponentUI/profile/settings/settings.component';
 import { JobPostingComponent } from './ComponentUI/job-posting/job-posting.component';
-import { JobsComponent } from './ComponentUI/jobs/jobs.component';
+// JobsComponent (DEF-USERS/jobs) is no longer routed: see the redirect to search?type=jobs
 import { JobsProfileComponent } from './ComponentUI/jobs-profile/jobs-profile.component';
 import { PostingJobComponent } from './ComponentSharedUI/posting-job/posting-job.component';
 import { CompanyProfileUIComponent } from './ComponentSharedUI/Jobs/company-profile-ui/company-profile-ui.component';
@@ -73,20 +73,24 @@ import { JobCandidatesComponent } from './ComponentUI/Client/job-candidates/job-
 import { ReportsComponent } from './ComponentUI/Client/reports/reports.component';
 import { JobsectionComponent } from './Navigation/hero/jobsection/jobsection.component';
 import { PublicJobDetailsComponent } from './ComponentSharedUI/Jobs/public-job-details/public-job-details.component';
+import { PostPageComponent } from './ComponentUI/Feeds/post-page/post-page.component';
 import { PublicJobApplyComponent } from './ComponentSharedUI/Jobs/public-job-apply/public-job-apply.component';
 import { PublicRecruiterComponent } from './ComponentSharedUI/Jobs/public-recruiter/public-recruiter.component';
 
 export const routes: Routes = [
   // Public routes
-  { path: '', redirectTo: '/', pathMatch: 'full' }, // Default redirect
+  // No '' -> '/' redirect: it pointed at itself and, being an absolute redirect, dropped the #section of links such as
+  // /#jobs-section ("Find jobs" on public job pages). The landing page below already answers the empty path.
   // { path: 'homepage', component: UserhomepageComponent },
-  { path: '', component: LandingComponent },
+  { path: '', component: LandingComponent, pathMatch: 'full' },
   { path: 'signup', component: SignUpUIComponent },
   // same sign-up page; ?role=individual|company picks the account type, ?redirect=/path comes back after sign-in
   { path: 'register', component: SignUpUIComponent },
   // public job board: anyone can read a job; "Apply now" goes through jobs/:slug/apply, which decides what happens next
   { path: 'jobs/:slug', component: PublicJobDetailsComponent },
   { path: 'jobs/:slug/apply', component: PublicJobApplyComponent },
+  // one feed post's permanent page (shared links, Copy link, notifications): public posts open signed out, the rest after sign-in
+  { path: 'posts/:uuid', component: PostPageComponent },
   // public company page of a recruiter with open jobs (opaque key, business information only)
   { path: 'companies/:key', component: PublicRecruiterComponent },
   { path: 'clientsignup', component: ClientUIComponent },
@@ -125,7 +129,8 @@ export const routes: Routes = [
       { path: 'search', component: JobsectionComponent, canActivate: [FeatureGuard], data: { feature: FEATURE.SEARCH_ACCESS } },
       // { path: 'search', component: UserListComponent },
       { path: 'user-cv', component: UserCVComponent, canActivate: [FeatureGuard], data: { feature: FEATURE.CREATE_RESUME } },
-      { path: 'jobs', component: JobsComponent },
+      // the old Jobs page was removed: old links and bookmarks open the job search (Jobs tab) instead
+      { path: 'jobs', redirectTo: 'search?type=jobs', pathMatch: 'full' },
       { path: 'recommended-jobs/:transNo', component: JobsProfileComponent },
       { path: 'apply-job/:transNo', component: ApplyJobComponent, canActivate: [FeatureGuard], data: { feature: FEATURE.APPLY_JOBS } },
       { path: 'applied-jobs', component: ListAppliedJobsComponent },

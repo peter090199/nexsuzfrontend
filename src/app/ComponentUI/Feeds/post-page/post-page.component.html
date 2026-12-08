@@ -1,0 +1,121 @@
+<div class="pp">
+  <header class="pp-bar">
+    <div class="pp-bar-in">
+      <a [routerLink]="home" class="pp-brand" aria-label="Nexsuz home">
+        <img src="assets/images/logo2.png" alt="" (error)="$any($event.target).style.display='none'"> Nexsuz
+      </a>
+      <nav class="pp-nav" aria-label="Site">
+        <ng-container *ngIf="!signedIn">
+          <a [routerLink]="['/signin']" [queryParams]="{ returnUrl: returnUrl }" class="pp-link">Sign in</a>
+          <a routerLink="/register" class="pp-link hide-sm">Join Nexsuz</a>
+        </ng-container>
+        <a *ngIf="signedIn" [routerLink]="home" class="pp-link">Back to feed</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="pp-main">
+    <!-- loading -->
+    <div class="pp-card pp-skel" *ngIf="loading" aria-busy="true" aria-label="Loading post">
+      <div class="sk sk-av"></div><div class="sk sk-l"></div><div class="sk sk-m"></div><div class="sk sk-block"></div>
+    </div>
+
+    <!-- not available -->
+    <section class="pp-card pp-state" *ngIf="!loading && state === 'missing'" role="alert">
+      <mat-icon>link_off</mat-icon>
+      <h1>This post isn't available</h1>
+      <p>It may have been deleted, or its owner only shares it with certain people.</p>
+      <a mat-flat-button color="primary" [routerLink]="home">Go to your feed</a>
+    </section>
+
+    <!-- signed out, and the post is not public -->
+    <section class="pp-card pp-state" *ngIf="!loading && state === 'signin'" role="alert">
+      <mat-icon>lock</mat-icon>
+      <h1>Sign in to see this post</h1>
+      <p>This post is only visible to some people on Nexsuz. If it was shared with you, sign in and you'll come straight back here.</p>
+      <a mat-flat-button color="primary" [routerLink]="['/signin']" [queryParams]="{ returnUrl: returnUrl }">Sign in</a>
+    </section>
+
+    <section class="pp-card pp-state" *ngIf="!loading && state === 'error'" role="alert">
+      <mat-icon>cloud_off</mat-icon>
+      <h1>We couldn't load this post</h1>
+      <p>Please check your connection and try again.</p>
+      <button mat-flat-button color="primary" type="button" (click)="load()">Try again</button>
+    </section>
+
+    <!-- the post -->
+    <article class="pp-card pp-post" *ngIf="!loading && state === 'ok' && post" [attr.aria-label]="'Post by ' + post.fullname">
+      <div class="pp-head">
+        <a class="pp-author" [routerLink]="profileLink(post.code, post.role_code)" [attr.aria-label]="'Open the profile of ' + post.fullname">
+          <img class="pp-avatar" [src]="post.photo_pic || 'assets/images/default.png'" nxFallback [alt]="post.fullname">
+        </a>
+        <div class="pp-who">
+          <h1 data-no-translate><a class="pp-author pp-name" [routerLink]="profileLink(post.code, post.role_code)">{{ post.fullname }}</a><span class="pp-tag" *ngIf="post.is_repost"> shared a post</span></h1>
+          <div class="pp-meta">
+            <time [attr.datetime]="post.created_at">{{ post.created_at | date:'medium' }}</time>
+            <span class="pp-priv" [matTooltip]="privacyOf(post.status).hint">
+              <mat-icon>{{ privacyOf(post.status).icon }}</mat-icon>{{ privacyOf(post.status).label }}
+            </span>
+          </div>
+        </div>
+
+        <ng-container *ngIf="signedIn">
+          <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="Post options"><mat-icon>more_horiz</mat-icon></button>
+          <mat-menu #menu="matMenu" xPosition="before">
+            <button mat-menu-item (click)="copyLink()"><mat-icon>link</mat-icon> Copy link</button>
+            <button mat-menu-item (click)="toggleSave()" [disabled]="post.saveBusy">
+              <mat-icon>{{ post.saved ? 'bookmark_remove' : 'bookmark_add' }}</mat-icon> {{ post.saved ? 'Unsave post' : 'Save post' }}
+            </button>
+            <ng-container *ngIf="post.is_owner">
+              <button mat-menu-item (click)="edit()"><mat-icon>edit</mat-icon> {{ post.is_repost ? 'Edit share' : 'Edit' }}</button>
+              <button mat-menu-item (click)="remove()" [disabled]="deleting"><mat-icon>delete</mat-icon> Delete</button>
+            </ng-container>
+          </mat-menu>
+        </ng-container>
+      </div>
+
+      <app-expandable-text class="pp-caption" *ngIf="post.caption" [text]="post.caption" [lines]="5" [(expanded)]="post.expanded"></app-expandable-text>
+      <app-see-translation *ngIf="post.caption && signedIn" [text]="post.caption"></app-see-translation>
+
+      <app-shared-post-preview *ngIf="post.is_repost" class="pp-repost" [original]="post.shared"
+        (openImage)="openImages($event.images, $event.index)"></app-shared-post-preview>
+
+      <div class="pp-gallery" *ngIf="post.images?.length" [attr.data-count]="post.images.length > 4 ? 4 : post.images.length">
+        <figure *ngFor="let img of post.images | slice:0:4; let i = index" tabindex="0" role="button"
+          [attr.aria-label]="'Open picture ' + (i + 1) + ' of ' + post.images.length"
+          (click)="openImages(post.images, i)" (keydown.enter)="openImages(post.images, i)">
+          <img [src]="img.path_url" alt="Post picture" loading="lazy">
+          <figcaption *ngIf="i === 3 && post.images.length > 4">+{{ post.images.length - 4 }}</figcaption>
+        </figure>
+      </div>
+      <video *ngFor="let v of post.videos" class="pp-video" controls preload="metadata" [src]="v.path_url"></video>
+
+      <div class="pp-counts" *ngIf="post.reaction_summary?.total || post.comments_count || post.shares_count">
+        <app-reaction-summary [summary]="post.reaction_summary" (openList)="signedIn && openReactions()"></app-reaction-summary>
+        <span class="pp-spacer"></span>
+        <span *ngIf="post.comments_count">{{ post.comments_count }} {{ post.comments_count === 1 ? 'comment' : 'comments' }}</span>
+        <span *ngIf="post.shares_count">{{ post.shares_count }} {{ post.shares_count === 1 ? 'share' : 'shares' }}</span>
+      </div>
+
+      <!-- signed in: the same actions as the feed -->
+      <ng-container *ngIf="signedIn; else visitor">
+        <div class="pp-actions">
+          <app-reaction-button [myReaction]="post.my_reaction" [disabled]="post.reactBusy" (react)="onReact($event)"
+            (unreact)="onUnreact()"></app-reaction-button>
+          <button type="button" class="pp-act" [class.active]="post.showComments" (click)="post.showComments = !post.showComments"
+            [attr.aria-expanded]="!!post.showComments"><mat-icon>chat_bubble_outline</mat-icon> Comment</button>
+          <button type="button" class="pp-act" (click)="share()" data-testid="share-btn"><mat-icon>share</mat-icon> Share</button>
+        </div>
+        <app-post-comments *ngIf="post.showComments" [postUuid]="post.posts_uuid" (countChange)="post.comments_count = $event"></app-post-comments>
+      </ng-container>
+
+      <ng-template #visitor>
+        <div class="pp-visitor">
+          <p>Sign in to react, comment and share.</p>
+          <a mat-flat-button color="primary" [routerLink]="['/signin']" [queryParams]="{ returnUrl: returnUrl }">Sign in</a>
+          <a mat-stroked-button color="primary" routerLink="/register">Join Nexsuz</a>
+        </div>
+      </ng-template>
+    </article>
+  </main>
+</div>

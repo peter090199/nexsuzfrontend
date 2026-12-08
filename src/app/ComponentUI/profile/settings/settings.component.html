@@ -62,72 +62,61 @@
 
       <!-- ACCOUNT -->
       <ng-container *ngSwitchCase="'account'">
-        <mat-card class="st-card">
+        <mat-card class="st-card st-wide">
           <h3 class="st-card-title">{{ 'ls_language' | translate }}</h3>
-          <app-translate [asSelect]="true"></app-translate>
-          <div class="st-country"><span>{{ 'ls_country' | translate }}</span><app-country-picker></app-country-picker></div>
+          <div class="st-locale">
+            <app-translate [asSelect]="true"></app-translate>
+            <div class="st-country"><span>{{ 'ls_country' | translate }}</span><app-country-picker></app-country-picker></div>
+          </div>
         </mat-card>
 
         <!-- DEF-ADMIN / DEF-MASTERADMIN: everything except the role can be edited -->
         <form *ngIf="isAdminRole" [formGroup]="detailsForm" (ngSubmit)="saveDetails()" novalidate>
-          <mat-card class="st-card">
+          <mat-card class="st-card st-wide st-details">
             <h3 class="st-card-title">Account details</h3>
-            <div class="st-grid">
-              <mat-form-field appearance="outline">
+            <div class="st-grid st-details-grid">
+              <mat-form-field appearance="outline" class="sd-name">
                 <mat-label>First name</mat-label>
                 <mat-icon matPrefix>badge</mat-icon>
                 <input matInput formControlName="fname" autocomplete="given-name" />
                 <mat-error>First name is required</mat-error>
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" class="sd-name">
                 <mat-label>Middle name</mat-label>
                 <input matInput formControlName="mname" autocomplete="additional-name" />
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" class="sd-name">
                 <mat-label>Last name</mat-label>
                 <input matInput formControlName="lname" autocomplete="family-name" />
                 <mat-error>Last name is required</mat-error>
               </mat-form-field>
-              <mat-form-field appearance="outline">
-                <mat-label>Email (sign-in)</mat-label>
+              <mat-form-field appearance="outline" class="sd-half st-readonly">
+                <mat-label>Email (sign-in, read only)</mat-label>
                 <mat-icon matPrefix>email</mat-icon>
-                <input matInput type="email" formControlName="email" autocomplete="email" (input)="detailsError = ''" />
-                <mat-error *ngIf="detailsForm.get('email')?.hasError('required')">Email is required</mat-error>
-                <mat-error *ngIf="detailsForm.get('email')?.hasError('email')">Enter a valid email address</mat-error>
+                <input matInput type="email" formControlName="email" readonly tabindex="-1" aria-readonly="true" />
+                <mat-icon matSuffix matTooltip="The sign-in email can't be changed here">lock</mat-icon>
                 <mat-error *ngIf="detailsForm.get('email')?.hasError('server')">{{ detailsError }}</mat-error>
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" class="sd-half">
                 <mat-label>Profession</mat-label>
                 <mat-icon matPrefix>work_outline</mat-icon>
                 <input matInput formControlName="profession" />
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" class="sd-third">
                 <mat-label>Company</mat-label>
                 <mat-icon matPrefix>business</mat-icon>
                 <input matInput formControlName="company" />
               </mat-form-field>
-              <mat-form-field appearance="outline">
+              <mat-form-field appearance="outline" class="sd-third">
                 <mat-label>Website</mat-label>
                 <mat-icon matPrefix>link</mat-icon>
                 <input matInput formControlName="companywebsite" placeholder="example.com" />
               </mat-form-field>
-              <div class="st-fact">
+              <div class="st-fact sd-third">
                 <mat-icon>verified_user</mat-icon>
                 <div><small>Role (cannot be changed)</small><span>{{ users?.role_code || 'Not set' }}</span></div>
               </div>
             </div>
-
-            <!-- the sign-in email is sensitive: changing it needs the current password -->
-            <mat-form-field appearance="outline" class="st-span2" *ngIf="emailChanged">
-              <mat-label>Current password (needed to change your email)</mat-label>
-              <mat-icon matPrefix>lock</mat-icon>
-              <input matInput [type]="hideDetailsPw ? 'password' : 'text'" formControlName="current_password" autocomplete="current-password" (input)="detailsError = ''" />
-              <button mat-icon-button matSuffix type="button" (click)="hideDetailsPw = !hideDetailsPw" [attr.aria-label]="hideDetailsPw ? 'Show password' : 'Hide password'">
-                <mat-icon>{{ hideDetailsPw ? 'visibility' : 'visibility_off' }}</mat-icon>
-              </button>
-              <mat-error *ngIf="detailsForm.get('current_password')?.hasError('required')">Enter your current password to change your email</mat-error>
-              <mat-error *ngIf="detailsForm.get('current_password')?.hasError('server')">{{ detailsError }}</mat-error>
-            </mat-form-field>
 
             <div class="st-actions">
               <button mat-stroked-button type="button" (click)="cancelDetails()" [disabled]="!detailsDirty || savingDetails">Cancel</button>
@@ -139,7 +128,7 @@
           </mat-card>
         </form>
 
-        <mat-card class="st-card" *ngIf="!isAdminRole">
+        <mat-card class="st-card st-wide" *ngIf="!isAdminRole">
           <h3 class="st-card-title">Account details</h3>
           <div class="st-facts">
             <div class="st-fact" *ngFor="let f of accountFields">
@@ -155,7 +144,7 @@
         </mat-card>
 
         <form [formGroup]="accountForm" (ngSubmit)="saveAccount()" novalidate>
-          <mat-card class="st-card">
+          <mat-card class="st-card st-wide">
             <h3 class="st-card-title">Contact &amp; location</h3>
             <div class="st-grid">
               <mat-form-field appearance="outline">
@@ -631,7 +620,7 @@
 
       <!-- JOB POSTING TEMPLATES & THEMES (DEF-MASTERADMIN) -->
       <ng-container *ngSwitchCase="'jobtemplates'">
-        <app-job-templates-settings *ngIf="role === 'DEF-MASTERADMIN'"></app-job-templates-settings>
+        <app-job-templates-settings class="st-wide" *ngIf="role === 'DEF-MASTERADMIN'"></app-job-templates-settings>
       </ng-container>
 
       <!-- EMAIL PREFERENCES -->

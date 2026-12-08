@@ -31,12 +31,14 @@
         <p class="desc">{{ t.description || 'No description.' }}</p>
         <p class="meta">
           <span>{{ t.theme.layout === 'two_column' ? 'Two columns' : t.theme.layout === 'sidebar' ? 'Sidebar' : 'Single column' }}</span>
+          <span><mat-icon>phone_android</mat-icon> {{ mobileLabel(t.theme.mobileLayout) }}</span>
           <span>{{ t.jobs_using || 0 }} job{{ t.jobs_using === 1 ? '' : 's' }}</span>
         </p>
       </div>
 
       <div class="jt-actions">
         <button mat-stroked-button type="button" (click)="edit(t)"><mat-icon>edit</mat-icon> Edit</button>
+        <button mat-icon-button type="button" (click)="openPhone(t)" matTooltip="View on Android" aria-label="View on Android"><mat-icon>phone_android</mat-icon></button>
         <button mat-icon-button type="button" (click)="duplicate(t)" matTooltip="Duplicate" aria-label="Duplicate"><mat-icon>content_copy</mat-icon></button>
         <button mat-icon-button type="button" *ngIf="t.status !== 'published'" (click)="publish(t)" matTooltip="Publish" aria-label="Publish"><mat-icon>publish</mat-icon></button>
         <button mat-icon-button type="button" *ngIf="t.status === 'published' && !t.is_default" (click)="unpublish(t)" matTooltip="Unpublish" aria-label="Unpublish"><mat-icon>unpublished</mat-icon></button>
@@ -160,6 +162,13 @@
           <mat-button-toggle value="sidebar"><mat-icon>view_sidebar</mat-icon> Sidebar</mat-button-toggle>
         </mat-button-toggle-group>
         <p class="hint">Two columns and Sidebar apply when there is room; phones always show one column.</p>
+
+        <label class="lbl">Mobile layout (Android and other phones)</label>
+        <mat-button-toggle-group class="tg" [value]="editing.theme.mobileLayout || 'stacked'" (change)="setTheme('mobileLayout', $event.value)" aria-label="Mobile layout">
+          <mat-button-toggle *ngFor="let m of mobileLayouts" [value]="m.value"><mat-icon>{{ m.icon }}</mat-icon> {{ m.label }}</mat-button-toggle>
+        </mat-button-toggle-group>
+        <p class="hint">{{ mobileHint(editing.theme.mobileLayout) }}
+          <button type="button" class="link-btn" (click)="openPhone()">See it on Android</button></p>
       </mat-card>
 
       <mat-card class="box">
@@ -181,10 +190,13 @@
     <aside class="jt-preview" aria-label="Live preview">
       <div class="pv-bar">
         <strong><mat-icon>visibility</mat-icon> Live preview</strong>
-        <mat-button-toggle-group [value]="device" (change)="device = $event.value" aria-label="Preview size">
-          <mat-button-toggle value="desktop"><mat-icon>desktop_windows</mat-icon> Desktop</mat-button-toggle>
-          <mat-button-toggle value="mobile"><mat-icon>smartphone</mat-icon> Mobile</mat-button-toggle>
-        </mat-button-toggle-group>
+        <div class="pv-tools">
+          <button mat-stroked-button color="primary" type="button" class="pv-pop" (click)="openPhone()"><mat-icon>phone_android</mat-icon> Android pop-up</button>
+          <mat-button-toggle-group [value]="device" (change)="device = $event.value" aria-label="Preview size">
+            <mat-button-toggle value="desktop"><mat-icon>desktop_windows</mat-icon> Desktop</mat-button-toggle>
+            <mat-button-toggle value="mobile"><mat-icon>smartphone</mat-icon> Mobile</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
       </div>
 
       <div class="pv-stage" [class.mobile]="device === 'mobile'" [style.background]="view?.theme?.background">
@@ -195,3 +207,46 @@
     </aside>
   </div>
 </section>
+
+<!-- ============================ ANDROID PHONE POP-UP ============================ -->
+<ng-template #phoneTpl>
+  <div class="ph-wrap">
+    <div class="ph-bar">
+      <strong><mat-icon>phone_android</mat-icon> {{ phoneView?.name || 'Untitled template' }}</strong>
+      <div class="ph-sizes" role="radiogroup" aria-label="Android phone size">
+        <button type="button" *ngFor="let p of phones" class="ph-size" [class.on]="phone.id === p.id" role="radio"
+          [attr.aria-checked]="phone.id === p.id" (click)="phone = p">{{ p.label }}<small>{{ p.w }}×{{ p.h }}</small></button>
+      </div>
+      <button mat-icon-button type="button" class="ph-close" (click)="closePhone()" aria-label="Close preview"><mat-icon>close</mat-icon></button>
+    </div>
+
+    <!-- mobile layout picker: edits the template being edited, or only previews a template opened from the list -->
+    <div class="ph-layouts" role="radiogroup" aria-label="Mobile layout">
+      <span class="ph-lbl">Mobile layout</span>
+      <button type="button" *ngFor="let m of mobileLayouts" class="ph-size ph-lay" [class.on]="phoneLayout === m.value" role="radio"
+        [attr.aria-checked]="phoneLayout === m.value" [title]="m.hint" (click)="setPhoneLayout(m.value)">
+        <mat-icon>{{ m.icon }}</mat-icon>{{ m.label }}</button>
+    </div>
+    <p class="ph-note ph-warn" *ngIf="phoneTemplate && phoneLayoutChanged">
+      Preview only. To keep this layout, open the template with Edit and choose it under Mobile layout.
+    </p>
+
+    <!-- Android handset: punch-hole camera, status bar, app content, gesture bar -->
+    <div class="ph-device">
+      <span class="ph-btn power" aria-hidden="true"></span>
+      <span class="ph-btn vol" aria-hidden="true"></span>
+      <div class="ph-screen" [style.width.px]="phone.w" [style.height]="'min(' + phone.h + 'px, calc(100vh - 190px))'">
+        <div class="ph-status" aria-hidden="true">
+          <span class="ph-time">{{ now | date:'H:mm' }}</span>
+          <span class="ph-cam"></span>
+          <span class="ph-icons"><mat-icon>signal_cellular_alt</mat-icon><mat-icon>wifi</mat-icon><mat-icon>battery_full</mat-icon></span>
+        </div>
+        <div class="ph-app" [style.background]="phoneView?.theme?.background">
+          <app-job-preview [job]="sampleJob" [questions]="sampleQuestions" [template]="phoneView" companyName="Your Company"></app-job-preview>
+        </div>
+        <div class="ph-gesture" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
+    <p class="ph-note">Screen size {{ phone.w }}×{{ phone.h }} px. Scroll inside the phone. Press Esc to close.</p>
+  </div>
+</ng-template>

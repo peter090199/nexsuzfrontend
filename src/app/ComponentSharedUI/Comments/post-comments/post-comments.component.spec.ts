@@ -439,14 +439,22 @@ describe('PostCommentsComponent', () => {
   it('is not affected by Bootstrap\'s global .row rule (avatars keep their size, rows keep their position)', async () => {
     await setup(page([comment(1)]));
     fixture.detectChanges();
-    const avatar = el().querySelector('.cm-row > img.avatar') as HTMLImageElement;
-    const row = avatar.parentElement as HTMLElement;
+    const avatar = el().querySelector('.cm-row > a.author > img.avatar') as HTMLImageElement;   // the avatar opens the profile
+    const row = avatar.closest('.cm-row') as HTMLElement;
     const a = getComputedStyle(avatar);
     expect(a.paddingLeft).toBe('0px');
     expect(a.paddingRight).toBe('0px');
     expect(Math.round(avatar.getBoundingClientRect().width)).toBe(36);
     expect(getComputedStyle(row).marginLeft).toBe('0px');                      // Bootstrap's .row pulls it 12px left
     expect(row.classList.contains('row')).toBeFalse();
+  });
+
+  it('the avatar and the name open the profile of the commenter', async () => {
+    sessionStorage.setItem('role', 'DEF-CLIENT');
+    await setup(page([comment(1, { code: 555, role_code: 'DEF-USERS' })]));
+    fixture.detectChanges();
+    const links = Array.from(el().querySelectorAll('.cm-row a.author')).map(a => a.getAttribute('href'));
+    expect(links).toEqual(['/DEF-CLIENT/profile/555', '/DEF-CLIENT/profile/555']);
   });
 
   it('renders author, comment, date and time, edited flag, photo and reaction count', async () => {

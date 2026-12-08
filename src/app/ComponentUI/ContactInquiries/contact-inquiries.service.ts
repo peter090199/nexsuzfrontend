@@ -14,8 +14,15 @@ export interface AttachmentInfo { index: number; name: string; size: number; mim
 export interface ThreadMessage {
   id: number; direction: 'in' | 'out'; from_email: string; from_name: string | null; to_email: string; subject: string; body: string; is_html: boolean;
   status: 'received' | 'sent' | 'failed'; error: string | null; created_at: string; sent_by: string | null; attachments: AttachmentInfo[];
+  /** form = website Contact Us form, email = the visitor answered by email (read from the business mailbox) */
+  source?: 'form' | 'email' | null;
 }
 export interface InquiryDetail extends InquiryRow { message: string; messages: ThreadMessage[]; }
+/** reading visitors' email answers from the business mailbox (no secrets: names of missing settings only) */
+export interface MailboxStatus {
+  enabled: boolean; configured: boolean; missing: string[]; host: string | null; mailbox: string;
+  last_check: { at: string; ok: boolean; added: number; message: string } | null;
+}
 export interface ListQuery { q?: string; status?: string; archived?: boolean; mine?: boolean; page?: number; }
 export interface ListReply { success: boolean; data: InquiryRow[]; meta: { page: number; last_page: number; total: number }; unread: number; counts: { [status: string]: number }; }
 
@@ -67,6 +74,11 @@ export class ContactInquiriesService {
     if (q.mine) { p = p.set('mine', '1'); }
     if (q.page) { p = p.set('page', String(q.page)); }
     return this.track(this.http.get<ListReply>(this.base, { ...this.opts, params: p }).pipe(timeout(20000)));
+  }
+  mailbox(): Observable<{ success: boolean; data: MailboxStatus }> { return this.http.get<any>(`${this.base}/mailbox`, this.opts).pipe(timeout(20000)); }
+  /** read the business mailbox now (the server also does it every minute) */
+  checkMail(): Observable<{ success: boolean; message: string; added: number; checked: number; unread: number; mailbox: MailboxStatus }> {
+    return this.track(this.http.post<any>(`${this.base}/check-mail`, {}, this.opts).pipe(timeout(90000)));
   }
   refreshUnread(): void { this.http.get<any>(`${this.base}/unread-count`, this.opts).subscribe({ next: r => this.unread$.next(r.unread || 0), error: () => { /* keep the last count */ } }); }
 

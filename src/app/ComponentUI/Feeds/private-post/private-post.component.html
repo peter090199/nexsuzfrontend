@@ -35,9 +35,9 @@
         <img [src]="avatarOf(post)" nxFallback alt="Author photo">
       </div>
       <div class="pc-meta">
-        <h3 class="pc-name" data-no-translate>{{ post.fullname }}</h3>
+        <h3 class="pc-name" data-no-translate>{{ post.fullname }}<span class="pc-shared" *ngIf="post.is_repost"> shared a post</span></h3>
         <div class="pc-sub">
-          <span>{{ timeAgo(post.created_at) }}</span>
+          <a class="pc-time" [routerLink]="['/posts', post.posts_uuid]" aria-label="Open this post">{{ timeAgo(post.created_at) }}</a>
           <span class="pc-dot" aria-hidden="true">·</span>
           <span class="pc-privacy" [ngClass]="'p' + privacyOf(post.status).value" [matTooltip]="privacyOf(post.status).hint"
             [attr.aria-label]="'Visible to: ' + privacyOf(post.status).label">
@@ -47,33 +47,38 @@
         </div>
       </div>
 
-      <!-- options are only offered on your own posts (the API also rejects anyone else) -->
-      <ng-container *ngIf="post.is_owner">
-        <button mat-icon-button [matMenuTriggerFor]="menu" class="pc-menu-btn" aria-label="Post options">
-          <mat-icon>more_horiz</mat-icon>
+      <!-- post options: open, copy link and save for everyone; edit and delete on your own posts (the API checks too) -->
+      <button mat-icon-button [matMenuTriggerFor]="menu" class="pc-menu-btn" aria-label="Post options">
+        <mat-icon>more_horiz</mat-icon>
+      </button>
+      <mat-menu #menu="matMenu" xPosition="before">
+        <a mat-menu-item [routerLink]="['/posts', post.posts_uuid]"><mat-icon>open_in_new</mat-icon> Open post</a>
+        <button mat-menu-item (click)="copyLink(post)"><mat-icon>link</mat-icon> Copy link</button>
+        <button mat-menu-item (click)="toggleSave(post)" [disabled]="post.saveBusy">
+          <mat-icon>{{ post.saved ? 'bookmark_remove' : 'bookmark_add' }}</mat-icon> {{ post.saved ? 'Unsave post' : 'Save post' }}
         </button>
-
-        <mat-menu #menu="matMenu">
-          <button mat-menu-item (click)="onEditPost(post)"><mat-icon>edit</mat-icon> Edit post</button>
+        <ng-container *ngIf="post.is_owner">
+          <button mat-menu-item (click)="onEditPost(post)"><mat-icon>edit</mat-icon> {{ post.is_repost ? 'Edit share' : 'Edit post' }}</button>
           <button mat-menu-item (click)="onDelete(post)" [disabled]="isLoading">
             <ng-container *ngIf="!isLoading; else deletingTpl"><mat-icon>delete_outline</mat-icon> Delete post</ng-container>
             <ng-template #deletingTpl>
               <mat-progress-spinner diameter="20" mode="indeterminate" color="warn"></mat-progress-spinner>
             </ng-template>
           </button>
-        </mat-menu>
-      </ng-container>
+        </ng-container>
+      </mat-menu>
     </div>
 
     <!-- Caption -->
-    <div class="post-caption pc-caption">
-      <p data-no-translate>{{ post.expanded ? post.caption : (post.caption | slice:0:800) + (post.caption.length > 800 ? '...' : '') }}
-      </p>
-      <a *ngIf="post.caption.length > 800" (click)="post.expanded = !post.expanded" class="see-more">
-        {{ post.expanded ? 'See Less' : 'See More' }}
-      </a>
+    <div class="post-caption pc-caption" *ngIf="post.caption">
+      <!-- about five lines, then Show more / Show less (each post keeps its own state) -->
+      <app-expandable-text [text]="post.caption" [lines]="5" [(expanded)]="post.expanded"></app-expandable-text>
       <app-see-translation [text]="post.caption"></app-see-translation>
     </div>
+
+    <!-- Repost: the original, referenced (never copied) -->
+    <app-shared-post-preview *ngIf="post.is_repost" class="pc-repost" [original]="post.shared"
+      (openImage)="openImages($event.images, $event.index)"></app-shared-post-preview>
 
     <!-- Images: 1 = full width, 2 = halves, 3 = one large + two, 4+ = 2x2 with a "+N" tile -->
     <div *ngIf="post.images?.length" class="pc-media">
@@ -93,12 +98,13 @@
     </div>
 
     <!-- Reaction + comment counts -->
-    <div class="pc-counts" *ngIf="post.reaction_summary?.total || post.comments_count">
+    <div class="pc-counts" *ngIf="post.reaction_summary?.total || post.comments_count || post.shares_count">
       <app-reaction-summary [summary]="post.reaction_summary" (openList)="openReactionsModal(post.id)"></app-reaction-summary>
       <span class="pc-spacer"></span>
       <button type="button" class="count-btn" *ngIf="post.comments_count" (click)="toggleComments(post)">
         {{ post.comments_count }} {{ post.comments_count === 1 ? 'comment' : 'comments' }}
       </button>
+      <span class="pc-shares" *ngIf="post.shares_count">{{ post.shares_count }} {{ post.shares_count === 1 ? 'share' : 'shares' }}</span>
     </div>
 
     <!-- Actions: shared reaction button (hover / long-press picker, six reactions) + comments -->
@@ -108,9 +114,9 @@
       <button mat-button (click)="toggleComments(post)" [class.active]="post.showComments" [attr.aria-expanded]="!!post.showComments">
         <mat-icon>chat_bubble_outline</mat-icon> Comment
       </button>
-      <!-- only Public posts can be passed on -->
-      <button mat-button type="button" *ngIf="shareUrl && privacyOf(post.status).value === 1" (click)="sharePost(post)">
-        <mat-icon>{{ shareNotice === post.id ? 'check' : 'share' }}</mat-icon> {{ shareNotice === post.id ? 'Copied' : 'Share' }}
+      <!-- Share popup: Share to Feed and other sites for public posts (the server decides), Copy link for any post -->
+      <button mat-button type="button" (click)="sharePost(post)" data-testid="share-btn">
+        <mat-icon>share</mat-icon> Share
       </button>
     </div>
 

@@ -65,6 +65,13 @@ export function withoutCoveredContent(texts: Record<string, string>): Record<str
 }
 
 /**
+ * The language files shipped in src/assets/i18n. Only these are requested: asking for one that does not exist
+ * (en-US.json, zh.json, ...) works, but the browser logs a red 404 for it on every page load.
+ * Adding a file to assets/i18n? Add its name here too (language.service.spec checks the two match).
+ */
+export const SHIPPED_LANGUAGE_FILES: readonly string[] = ["ar", "de", "en", "es", "fil-PH", "fr", "hi", "it", "ja", "ko", "nl", "pl", "pt", "ru", "sv", "th", "tr", "vi", "zh-CN", "zh-HK", "zh-TW"];
+
+/**
  * The texts of one language: the files shipped in assets/i18n (base language, then the country variant) with the
  * administrator's saved texts on top. Anything missing falls back to English (the default language).
  */
@@ -72,7 +79,7 @@ export class NexsuzTranslateLoader implements TranslateLoader {
   constructor(private http: HttpClient) { }
 
   getTranslation(lang: string): Observable<Record<string, string>> {
-    const codes = Array.from(new Set([lang.split('-')[0], lang]));
+    const codes = Array.from(new Set([lang.split('-')[0], lang])).filter(c => SHIPPED_LANGUAGE_FILES.includes(c));
     const empty = () => of({} as Record<string, string>);
     const files = codes.map(c => this.http.get<Record<string, string>>(`./assets/i18n/${c}.json`).pipe(catchError(empty)));
     const saved = this.http.get<any>(`${_url}i18n/translations/${lang}`).pipe(map(r => (r?.data || {}) as Record<string, string>), catchError(empty));

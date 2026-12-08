@@ -19,6 +19,7 @@ import { PostUploadImagesService } from 'src/app/services/post-upload-images.ser
 import { _url } from 'src/global-variables';
 import { applyMyReaction, emptySummary } from 'src/app/ComponentSharedUI/Reactions/reaction-meta';
 import { privacyOf } from 'src/app/ComponentSharedUI/Public/post-privacy';
+import { PostShareActions } from 'src/app/ComponentSharedUI/Public/post-share-dialog/post-share-dialog.component';
 import { AuthService } from 'src/app/services/auth.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
 import { CommentService } from 'src/app/services/comment/comment.service';
@@ -115,6 +116,7 @@ export class PrivatePostComponent implements OnInit, AfterViewInit, OnDestroy {
     private cdr: ChangeDetectorRef,
     private lightbox: ImageLightboxService,
     private postDataservices: PostUploadImagesService,
+    private shareActions: PostShareActions,
   ) {
     const url = window.location.href;
     const codesplit = url.split('/').pop();
@@ -205,6 +207,14 @@ export class PrivatePostComponent implements OnInit, AfterViewInit, OnDestroy {
       profile_pic: post.profile_pic ? this.normUrl(post.profile_pic) : this.defaultProfile,
       images: (post.images || []).map((i: any) => ({ ...i, path_url: this.normUrl(i.path_url) })),
       videos: (post.videos || []).map((v: any) => ({ ...v, path_url: this.normUrl(v.path_url) })),
+      shared: post.shared?.available ? {
+        ...post.shared,
+        images: (post.shared.images || []).map((i: any) => ({ ...i, path_url: this.normUrl(i.path_url) })),
+        videos: (post.shared.videos || []).map((v: any) => ({ ...v, path_url: this.normUrl(v.path_url) })),
+      } : post.shared,
+      shares_count: post.shares_count ?? 0,
+      saved: !!post.saved,
+      saveBusy: false,
       comments: (post.comments || []).map((c: any) => this.formatComment(c)),
       activeHours: this.getActiveHours(post.lastActive),
       visibleComments: 3,
@@ -522,23 +532,20 @@ export class PrivatePostComponent implements OnInit, AfterViewInit, OnDestroy {
     dialogRef.afterClosed().pipe(takeUntil(this.destroy$)).subscribe(() => this.refreshFeed());
   }
 
-  async sharePost(post: any): Promise<void> {
-    if (!this.shareUrl) { return; }
-    const nav: any = navigator;
-    const text = String(post?.caption || '').slice(0, 200);
-    try {
-      if (nav.share) {
-        await nav.share({ title: post?.fullname, text, url: this.shareUrl });
-        return;
-      }
-      await navigator.clipboard.writeText(`${text}\n${this.shareUrl}`.trim());
-      this.shareNotice = post.id;
-    } catch (e: any) {
-      if (e?.name !== 'AbortError') { window.prompt('Copy this link', this.shareUrl); }
-    }
-    this.cdr.markForCheck();
+  /** Share popup (Share to Feed, Copy link, other sites). My new repost appears at the top of my own profile. */
+  sharePost(post: any): void {
+    this.shareActions.openShare(post).subscribe(r => {
+      if (!r?.reposted) { return; }
+      const root = r.reposted.shared?.id;
+      this.posts = this.posts.map(p => root && (p.id === root || p.shared?.id === root) ? { ...p, shares_count: r.reposted.shares_count } : p);
+      if (String(this.profileCode) === String(this.authService.getAuthCode())) { this.posts = [this.formatPost({ ...r.reposted, is_owner: true }), ...this.posts]; }
+      this.cdr.markForCheck();
+    });
   }
-  shareNotice: number | null = null;
+
+  copyLink(post: any): void { this.shareActions.copyLink(post); }
+  toggleSave(post: any): void { this.shareActions.toggleSave(post); }
+
 
   toggleComments(post: any): void { post.showComments = !post.showComments; }
 
@@ -610,6 +617,13 @@ export class PrivatePostComponent implements OnInit, AfterViewInit, OnDestroy {
 
 
   onEditPost(post: any) {
+    // a repost only has my message and its privacy: edited in the share composer
+    if (post.is_repost) {
+      this.shareActions.openShare(post, 'edit').subscribe(r => {
+        if (r?.updated) { Object.assign(post, { caption: r.updated.caption, status: r.updated.status, expanded: false }); this.cdr.markForCheck(); }
+      });
+      return;
+    }
     const dialogConfig = new MatDialogConfig();
     dialogConfig.disableClose = true;
     dialogConfig.autoFocus = true;

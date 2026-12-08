@@ -1,0 +1,138 @@
+<div class="ps" role="document" [class.composing]="step === 'compose'">
+
+  <!-- ===================== SHARE MENU ===================== -->
+  <ng-container *ngIf="step === 'menu'">
+    <header class="ps-head">
+      <h2 mat-dialog-title id="ps-title">Share post</h2>
+      <button mat-icon-button type="button" class="ps-x" (click)="close()" aria-label="Close share popup">
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+
+    <div class="ps-body">
+      <app-shared-post-preview [original]="original" [compact]="true" [linked]="false"></app-shared-post-preview>
+
+      <!-- Share to Feed: public posts only (the server decides) -->
+      <button type="button" class="ps-feed" (click)="openComposer()" [disabled]="!canShare" data-testid="share-to-feed"
+        [attr.aria-describedby]="canShare ? null : 'ps-why'">
+        <span class="ps-feed-ico"><mat-icon>dynamic_feed</mat-icon></span>
+        <span class="ps-feed-txt">
+          <strong>Share to Feed</strong>
+          <small>Post it on your feed with your own message</small>
+        </span>
+        <mat-icon class="ps-chev" aria-hidden="true">chevron_right</mat-icon>
+      </button>
+      <p class="ps-why" id="ps-why" *ngIf="!canShare">
+        <mat-icon inline>info</mat-icon>
+        <ng-container *ngIf="original.available; else goneTxt">
+          Only public posts can be shared. The link below opens only for people who can already see this post.
+        </ng-container>
+        <ng-template #goneTxt>The original post isn't available any more, so it can't be shared.</ng-template>
+      </p>
+
+      <label class="ps-label" for="ps-link">Post link</label>
+      <div class="ps-link-row">
+        <input id="ps-link" class="ps-link" type="text" readonly [value]="permalink" (focus)="selectLink($event)" aria-describedby="ps-status">
+        <button mat-flat-button color="primary" type="button" class="ps-copy" (click)="copy()" data-testid="copy-link">
+          <mat-icon>{{ copyState === 'copied' ? 'check' : 'link' }}</mat-icon>
+          {{ copyState === 'copied' ? 'Copied' : 'Copy link' }}
+        </button>
+      </div>
+      <p id="ps-status" class="ps-status" aria-live="polite">
+        <span *ngIf="copyState === 'copied'" class="ok"><mat-icon inline>check_circle</mat-icon> Link copied</span>
+        <span *ngIf="copyState === 'facebook'" class="ok"><mat-icon inline>check_circle</mat-icon> Link copied: paste it in a new Facebook post</span>
+        <span *ngIf="copyState === 'messenger'" class="ok"><mat-icon inline>check_circle</mat-icon> Link copied: paste it in your Messenger chat</span>
+        <span *ngIf="copyState === 'manual'" class="warn">Your browser blocked copying. The link is selected: press Ctrl+C (or long-press) to copy it.</span>
+      </p>
+
+      <ng-container *ngIf="canShare">
+        <p class="ps-label">Share to</p>
+        <div class="ps-targets">
+          <a class="ps-target" [href]="facebookUrl" target="_blank" rel="noopener noreferrer" (click)="openFacebook($event)"
+            data-testid="share-facebook" aria-label="Share on Facebook (opens a new window)">
+            <span class="ps-ico"><mat-icon>public</mat-icon></span>Facebook
+          </a>
+          <a class="ps-target" *ngIf="messengerLink as m; else msDesktop" [href]="m" aria-label="Share in Messenger">
+            <span class="ps-ico"><mat-icon>forum</mat-icon></span>Messenger
+          </a>
+          <ng-template #msDesktop>
+            <button type="button" class="ps-target" (click)="messengerWeb()" aria-label="Copy the link and open Messenger (opens a new window)">
+              <span class="ps-ico"><mat-icon>forum</mat-icon></span>Messenger
+            </button>
+          </ng-template>
+          <a class="ps-target" [href]="whatsappUrl" target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp (opens a new window)">
+            <span class="ps-ico"><mat-icon>chat</mat-icon></span>WhatsApp
+          </a>
+          <a class="ps-target" [href]="linkedinUrl" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn (opens a new window)">
+            <span class="ps-ico"><mat-icon>work</mat-icon></span>LinkedIn
+          </a>
+          <a class="ps-target" [href]="emailUrl" aria-label="Share by email">
+            <span class="ps-ico"><mat-icon>mail</mat-icon></span>Email
+          </a>
+          <button type="button" class="ps-target" *ngIf="canNativeShare" (click)="nativeShare()" aria-label="More sharing options on this device">
+            <span class="ps-ico"><mat-icon>ios_share</mat-icon></span>More
+          </button>
+        </div>
+
+        <!-- after Facebook was opened: help if Facebook refuses (nothing is retried automatically) -->
+        <div class="ps-fb-help" *ngIf="fbHelp" role="note" data-testid="facebook-help">
+          <mat-icon aria-hidden="true">info</mat-icon>
+          <div>
+            <strong>Facebook showed an error?</strong>
+            If it says sharing is turned off or unavailable, your Facebook setting <em>Apps, websites and games</em> may be
+            off. You can <a [href]="facebookSettingsUrl" target="_blank" rel="noopener noreferrer">turn it on in Facebook settings</a>,
+            or share by hand: copy the link and paste it into a new Facebook post.
+            <button type="button" class="ps-fb-copy" (click)="copyForFacebook()" data-testid="copy-for-facebook">
+              <mat-icon inline>content_copy</mat-icon> Copy link for Facebook
+            </button>
+          </div>
+        </div>
+      </ng-container>
+    </div>
+  </ng-container>
+
+  <!-- ===================== SHARE TO FEED (repost composer) ===================== -->
+  <ng-container *ngIf="step === 'compose'">
+    <header class="ps-head">
+      <button mat-icon-button type="button" class="ps-back" *ngIf="!editing" (click)="back()" [disabled]="sending" aria-label="Back to share options">
+        <mat-icon>arrow_back</mat-icon>
+      </button>
+      <h2 mat-dialog-title id="ps-title">{{ editing ? 'Edit your share' : 'Share to Feed' }}</h2>
+      <button mat-icon-button type="button" class="ps-x" (click)="close()" [disabled]="sending" aria-label="Close">
+        <mat-icon>close</mat-icon>
+      </button>
+    </header>
+
+    <div class="ps-body">
+      <div class="ps-me">
+        <img [src]="me.photo || 'assets/images/default.png'" nxFallback alt="" class="ps-me-avatar">
+        <div class="ps-me-who">
+          <strong data-no-translate>{{ me.name }}</strong>
+          <label class="ps-vis">
+            <mat-icon class="v-ico" aria-hidden="true">{{ privacyOf(status).icon }}</mat-icon>
+            <select [(ngModel)]="status" aria-label="Who can see your share" [title]="privacyOf(status).hint" [disabled]="sending">
+              <option *ngFor="let p of privacy" [ngValue]="p.value">{{ p.label }}</option>
+            </select>
+            <mat-icon class="v-caret" aria-hidden="true">arrow_drop_down</mat-icon>
+          </label>
+        </div>
+      </div>
+
+      <textarea class="ps-text" rows="3" [(ngModel)]="caption" [attr.maxlength]="maxLength" [disabled]="sending"
+        placeholder="Say something about this..." aria-label="Your message" cdkFocusInitial data-testid="share-caption"></textarea>
+      <div class="ps-count" [class.over]="tooLong" aria-live="polite">{{ caption.length }} / {{ maxLength }}</div>
+
+      <app-shared-post-preview [original]="original" [compact]="true" [linked]="false"></app-shared-post-preview>
+
+      <p class="ps-error" *ngIf="error" role="alert"><mat-icon inline>error</mat-icon> {{ error }}</p>
+    </div>
+
+    <footer class="ps-foot">
+      <button mat-stroked-button type="button" (click)="editing ? close() : back()" [disabled]="sending">{{ editing ? 'Cancel' : 'Back' }}</button>
+      <button mat-flat-button color="primary" type="button" (click)="submit()" [disabled]="sending || tooLong" data-testid="share-submit">
+        <mat-progress-spinner *ngIf="sending" diameter="18" mode="indeterminate" class="ps-spin"></mat-progress-spinner>
+        {{ sending ? (editing ? 'Saving…' : 'Sharing…') : (editing ? 'Save' : 'Share now') }}
+      </button>
+    </footer>
+  </ng-container>
+</div>

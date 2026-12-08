@@ -284,14 +284,28 @@ button { font-family: inherit; }
    Keyboard-safe message box (phones): follow the visible viewport (--vvh / --vvt set from the component)
    ===================================================================== */
 @media (max-width: 767.98px) {
+  /* An open chat: header at the top of the screen, messages scrolling in between, the message box at the bottom,
+     just above the NEXSUZ bottom navigation (which stays usable). Fixed to the visible screen, because the list box
+     below the top bar would cut the bottom off. --vvh / --vvt follow the visible area, --tabbar is the measured bar. */
+  /* keyboard closed: from the top of the screen down to the top of the bottom navigation. Pinned by its two edges,
+     not by a computed height, so it always ends exactly where the bar starts on every phone and browser. */
   .msgr.chat-open .msgr-chat {
-    inset: auto; left: 0; right: 0;
+    position: fixed; inset: auto; left: 0; right: 0; z-index: 1000;
     top: var(--vvt, 0px);
-    height: var(--vvh, 100dvh);
-    max-height: 100dvh;
+    bottom: var(--tabbar, 0px);
+    height: auto; max-height: none;
   }
-  /* while the keyboard is open there is no home bar under the box, so no extra bottom space */
-  :host(.kb-open) .composer { padding-bottom: 8px; }
+  /* keyboard open: follow the VISIBLE area (iPhone Safari keeps the page height and only the visible part shrinks),
+     so the header stays at the top and the message box sits right above the keyboard */
+  :host(.kb-open) .msgr.chat-open .msgr-chat {
+    bottom: auto;
+    height: 100vh;                         /* fallback */
+    height: 100dvh;
+    height: var(--vvh, 100dvh);
+  }
+  /* the bar (or the keyboard) is under the box: no home-bar space needed */
+  :host(.kb-open) .composer, :host(.has-tabbar) .composer { padding-bottom: 8px; }
+  .msgr, .msgr-chat, .chat-body { overflow-x: hidden; max-width: 100vw; }
   /* long drafts stay reachable: the box grows to ~4 lines then scrolls inside */
   .composer .input { max-height: 112px; }
   .chat-body { overscroll-behavior: contain; }
@@ -301,3 +315,11 @@ button { font-family: inherit; }
 .tr-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: #0a66c2; }
 .tr-bar select { flex: 1; min-width: 0; max-width: 280px; height: 30px; border: 1px solid #cfd9e8; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; }
 .tr-off { margin: 0; padding: 6px 12px; font-size: 11px; color: #6b7a99; border-bottom: 1px solid #e3eaf4; flex: none; }
+
+/* the narrowest phones (320-360px): smaller side buttons so the message box keeps its width */
+@media (max-width: 374.98px) {
+  .composer { padding-left: 6px; padding-right: 6px; }
+  .composer .row { gap: 4px; }
+  .composer .emoji-btn { width: 36px; height: 36px; line-height: 36px; }
+  .stack { max-width: 86%; }
+}

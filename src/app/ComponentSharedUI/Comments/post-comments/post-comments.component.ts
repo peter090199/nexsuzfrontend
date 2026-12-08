@@ -8,6 +8,7 @@ import { ProfileService } from 'src/app/services/Profile/profile.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
 import { ReactionPostComponent } from 'src/app/ComponentSharedUI/ReactionEmoji/reaction-post/reaction-post.component';
 import { applyMyReaction, emptySummary } from '../../Reactions/reaction-meta';
+import { profileLink } from '../../Public/profile-link';
 import { ProfileImageService } from 'src/app/services/Profile/profile-image.service';
 import { Subscription } from 'rxjs';
 import { filter } from 'rxjs/operators';
@@ -36,6 +37,8 @@ export class PostCommentsComponent implements OnInit, OnChanges, OnDestroy {
   readonly maxImageMB = 3;
   readonly allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
   readonly defaultAvatar = 'assets/images/default.png';
+  /** avatar and name open the commenter's profile */
+  readonly profileLink = profileLink;
 
   comments: any[] = [];
   total = 0;                    // comments + replies

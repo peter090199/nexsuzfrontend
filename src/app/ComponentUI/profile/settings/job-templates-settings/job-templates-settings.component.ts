@@ -1,7 +1,8 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
 import {
-  DEFAULT_SECTIONS, FONTS, JobTemplate, JobTemplateService, PRESET_THEMES, SECTION_DEFS, TemplateSection, TemplateTheme
+  DEFAULT_SECTIONS, FONTS, JobTemplate, JobTemplateService, MOBILE_LAYOUTS, MobileLayout, PRESET_THEMES, SECTION_DEFS, TemplateSection, TemplateTheme
 } from 'src/app/services/Jobs/job-template.service';
 import { JobPreviewModel, PreviewQuestion } from 'src/app/ComponentSharedUI/job-preview/job-preview.component';
 
@@ -16,7 +17,7 @@ const HEX = /^#[0-9a-fA-F]{6}$/;
   templateUrl: './job-templates-settings.component.html',
   styleUrls: ['./job-templates-settings.component.css']
 })
-export class JobTemplatesSettingsComponent implements OnInit {
+export class JobTemplatesSettingsComponent implements OnInit, OnDestroy {
   readonly presets = PRESET_THEMES;
   readonly fonts = FONTS;
   readonly sectionDefs = SECTION_DEFS;
@@ -53,9 +54,69 @@ export class JobTemplatesSettingsComponent implements OnInit {
     { question_text: 'Preferred work setup', question_type: 'multiple_choice', options: ['On-site', 'Hybrid', 'Remote'], is_required: false },
   ];
 
-  constructor(private svc: JobTemplateService, private notify: NotificationsService) { }
+  constructor(private svc: JobTemplateService, private notify: NotificationsService, private dialog: MatDialog) { }
 
   ngOnInit(): void { this.load(); }
+
+  ngOnDestroy(): void { this.phoneRef?.close(); }
+
+  // ------------------------------------------------------------------ Android phone pop-up
+  /** common Android screen sizes in CSS px (what the browser sees on the phone) */
+  readonly phones = [
+    { id: 'pixel', label: 'Pixel 8', w: 412, h: 915 },
+    { id: 'galaxy', label: 'Galaxy S24', w: 360, h: 780 },
+    { id: 'galaxy-plus', label: 'Galaxy S24+', w: 384, h: 832 },
+    { id: 'small', label: 'Small Android', w: 360, h: 640 },
+  ];
+  phone = this.phones[0];
+  /** the template shown in the pop-up: the one being edited (live) or one from the list */
+  phoneTemplate: JobTemplate | null = null;
+  readonly now = new Date();
+
+  @ViewChild('phoneTpl') phoneTpl!: TemplateRef<any>;
+  private phoneRef?: MatDialogRef<any>;
+
+  /** open the Android pop-up: from the list (t) or for the template being edited (live preview) */
+  openPhone(t?: JobTemplate): void {
+    this.phoneTemplate = t ? JSON.parse(JSON.stringify(t)) : null;
+    this.phoneSavedLayout = t?.theme?.mobileLayout || 'stacked';
+    this.phoneRef?.close();
+    this.phoneRef = this.dialog.open(this.phoneTpl, {
+      panelClass: 'nx-phone-dialog',
+      backdropClass: 'nx-phone-backdrop',
+      maxWidth: '100vw',
+      autoFocus: false,
+      restoreFocus: true,
+      ariaLabel: 'Android mobile preview',
+    });
+    this.phoneRef.afterClosed().subscribe(() => { this.phoneRef = undefined; this.phoneTemplate = null; });
+  }
+
+  closePhone(): void { this.phoneRef?.close(); }
+
+  /** what the phone shows: the list template, else the live editor copy */
+  get phoneView(): JobTemplate | null { return this.phoneTemplate || this.view; }
+
+  // ------------------------------------------------------------------ mobile layout
+  readonly mobileLayouts = MOBILE_LAYOUTS;
+  /** the saved mobile layout of a template opened from the list, to tell when the preview differs */
+  private phoneSavedLayout: MobileLayout = 'stacked';
+
+  mobileLabel(v?: MobileLayout): string { return (MOBILE_LAYOUTS.find(m => m.value === (v || 'stacked')) || MOBILE_LAYOUTS[0]).label; }
+
+  mobileHint(v?: MobileLayout): string { return (MOBILE_LAYOUTS.find(m => m.value === (v || 'stacked')) || MOBILE_LAYOUTS[0]).hint; }
+
+  get phoneLayout(): MobileLayout { return this.phoneView?.theme?.mobileLayout || 'stacked'; }
+  get phoneLayoutChanged(): boolean { return this.phoneLayout !== this.phoneSavedLayout; }
+
+  /** in the pop-up: edits the template being edited (saved with Save); a list template only changes the preview */
+  setPhoneLayout(v: MobileLayout): void {
+    if (this.phoneTemplate) {
+      this.phoneTemplate = { ...this.phoneTemplate, theme: { ...this.phoneTemplate.theme, mobileLayout: v } };
+    } else {
+      this.setTheme('mobileLayout', v);
+    }
+  }
 
   // ------------------------------------------------------------------ list
 
@@ -130,7 +191,8 @@ export class JobTemplatesSettingsComponent implements OnInit {
   applyPreset(id: string): void {
     const p = PRESET_THEMES.find(x => x.id === id);
     if (!p || !this.editing) { return; }
-    this.editing.theme = { ...p.theme };
+    // the phone layout is a separate choice: a colour preset keeps it
+    this.editing.theme = { ...p.theme, mobileLayout: this.editing.theme?.mobileLayout || p.theme.mobileLayout };
     this.refresh();
   }
 

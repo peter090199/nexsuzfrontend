@@ -9,7 +9,7 @@
   color: var(--iv-text);
 }
 
-.iv { max-width: 1200px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
+.iv { width: 100%; max-width: none; margin: 0; padding: clamp(8px, 1.6vw, 24px); box-sizing: border-box; }
 
 /* ---------- the one connected panel ---------- */
 .iv-panel {
@@ -120,3 +120,29 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .iv-table mat-row, .iv-search { transition: none; } }
+
+/* ---------- responsive width: the panel fills the page at every size ---------- */
+:host { width: 100%; min-width: 0; }
+.iv-panel { width: 100%; min-width: 0; }
+.iv-head, .iv-toolbar { padding-left: clamp(14px, 1.6vw, 28px); padding-right: clamp(14px, 1.6vw, 28px); }
+.iv-search { flex: 1 1 320px; max-width: 560px; }
+.iv-table mat-header-cell:first-of-type, .iv-table mat-cell:first-of-type { padding-left: clamp(14px, 1.6vw, 28px); }
+.iv-table mat-header-cell:last-of-type, .iv-table mat-cell:last-of-type { padding-right: clamp(10px, 1.2vw, 22px); }
+.iv-table mat-cell, .iv-table mat-header-cell { min-width: 0; }
+
+/* wide screens: more room for job and candidate, roomier rows */
+@media (min-width: 1400px) {
+  .iv-table .c-job { flex: 2; }
+  .iv-table .c-name { flex: 1.6; }
+  .iv-table .c-status { flex-basis: 180px; }
+  .iv-table .c-actions { flex-basis: 120px; }
+  .iv-table mat-row { min-height: 64px; }
+}
+
+/* laptops / tablets: tighter fixed columns so text keeps its space */
+@media (max-width: 1100px) and (min-width: 600.02px) {
+  .iv-head-icon { width: 40px; height: 40px; }
+  .iv-table .c-status { flex-basis: 132px; }
+  .iv-table .c-actions { flex-basis: 96px; }
+  .iv-table mat-cell { font-size: 13.5px; }
+}

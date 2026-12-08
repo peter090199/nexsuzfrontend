@@ -131,3 +131,34 @@
 .pj-share-link { margin-top: 14px; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 4px 0; color: var(--pj-blue); font: 700 14px Verdana, Geneva, Tahoma, sans-serif; cursor: pointer; }
 .pj-share-link:hover, .pj-share-link:focus-visible { text-decoration: underline; outline: none; }
 @media (max-width: 560px) { .pj-actions .pj-share-btn { flex: 1 1 100%; } }
+
+/* ---------- Job summary: responsive tiles (label above value) ---------- */
+/* desktop: the sidebar grows with the screen instead of a fixed 340px */
+@media (min-width: 900px) {
+  .pj-grid { grid-template-columns: minmax(0, 1fr) clamp(340px, 28vw, 380px); }
+  .pj-side .pj-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* the sidebar always has room for two */
+}
+.pj-sum {
+  display: grid; gap: 10px; margin: 0;
+  /* as many 140px+ columns as fit: 2 in the desktop sidebar, 3-4 on tablets, 2 on phones */
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+}
+.pj-sum-item {
+  min-width: 0; padding: 10px 12px; border-radius: 10px; background: #f6f8fb; border: 1px solid #edf1f6;
+}
+.pj-sum-item.wide { grid-column: 1 / -1; background: #eef8f2; border-color: #d6efe0; }
+.pj-sum dt { margin: 0 0 3px; font-size: 12.5px; font-weight: 400; color: var(--pj-muted); line-height: 1.35; }
+.pj-sum dd { margin: 0; font-size: 14px; font-weight: 700; color: var(--pj-text); line-height: 1.4; overflow-wrap: anywhere; }
+.pj-sum-salary { color: #11613a !important; font-size: 15px !important; }
+.pj-sum-note { display: block; font-size: 12.5px; font-weight: 400; color: var(--pj-muted); }
+
+/* tablet (single column page): a wider, roomier grid */
+@media (min-width: 600px) and (max-width: 899px) {
+  .pj-sum { grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+}
+/* small phones: always two tidy columns */
+@media (max-width: 380px) {
+  .pj-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .pj-sum-item { padding: 9px 10px; }
+}
+@media (max-width: 480px) { .pj-sum-salary { font-size: 14px !important; } }

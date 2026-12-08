@@ -1,0 +1,17 @@
+:host { display: block; min-width: 0; }
+.xt-text {
+  white-space: pre-line;                 /* line breaks and paragraphs as typed */
+  overflow-wrap: anywhere; word-break: break-word;
+  font: inherit; color: inherit; line-height: 1.55;
+}
+.xt-text.collapsed {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.xt-toggle {
+  display: inline-block; margin: 2px 0 0; padding: 2px 0; border: 0; background: transparent; cursor: pointer;
+  font: inherit; font-size: .95em; font-weight: 700; color: #0a66c2;
+}
+.xt-toggle:hover { text-decoration: underline; }
+.xt-toggle:focus-visible { outline: 2px solid #0a66c2; outline-offset: 2px; border-radius: 4px; }

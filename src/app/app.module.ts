@@ -223,6 +223,10 @@ import { PublicJobDetailsComponent } from './ComponentSharedUI/Jobs/public-job-d
 import { PublicJobApplyComponent } from './ComponentSharedUI/Jobs/public-job-apply/public-job-apply.component';
 import { PublicRecruiterComponent } from './ComponentSharedUI/Jobs/public-recruiter/public-recruiter.component';
 import { ShareJobDialogComponent } from './ComponentSharedUI/Jobs/share-job-dialog/share-job-dialog.component';
+import { ExpandableTextComponent } from './ComponentSharedUI/Public/expandable-text/expandable-text.component';
+import { SharedPostPreviewComponent } from './ComponentSharedUI/Public/shared-post-preview/shared-post-preview.component';
+import { PostShareDialogComponent } from './ComponentSharedUI/Public/post-share-dialog/post-share-dialog.component';
+import { PostPageComponent } from './ComponentUI/Feeds/post-page/post-page.component';
 
 export function HttpLoaderFactory(http: HttpClient) {
   return new NexsuzTranslateLoader(http);
@@ -433,7 +437,11 @@ export function HttpLoaderFactory(http: HttpClient) {
     PublicJobDetailsComponent,
     PublicJobApplyComponent,
     PublicRecruiterComponent,
-    ShareJobDialogComponent
+    ShareJobDialogComponent,
+    SharedPostPreviewComponent,
+    ExpandableTextComponent,
+    PostShareDialogComponent,
+    PostPageComponent
   ],
   imports: [
     BrowserModule,

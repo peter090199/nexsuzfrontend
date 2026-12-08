@@ -642,3 +642,23 @@ mat-card.feed-empty p { margin: 0; max-width: 36ch; font-size: 14px; line-height
   mat-card.feed-empty { padding: 18px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { mat-card.feed-empty { animation: none; } }
+
+/* ---- feed sharing ---- */
+.shared-tag { font-weight: 400; color: var(--nexsuz-muted); }
+.user-info .meta .time { color: inherit; text-decoration: none; }
+.user-info .meta .time:hover small, .user-info .meta .time:focus-visible small { text-decoration: underline; }
+app-shared-post-preview.repost { margin: 4px 0 10px; }
+.count-txt { min-height: 32px; display: inline-flex; align-items: center; padding: 0 8px; font-size: 13px; color: var(--nexsuz-muted); }
+@media (max-width: 420px) {
+  .act-btn { gap: 4px; padding: 0 6px; font-size: 12px; }
+}
+
+/* author avatar + name open the profile */
+.author-link { color: inherit; text-decoration: none; display: inline-flex; border-radius: 50%; }
+.author-link.name-link { display: inline; border-radius: 4px; }
+.author-link[href]:hover.name-link, .author-link[href]:focus-visible.name-link { text-decoration: underline; color: var(--nexsuz-primary); }
+.author-link[href]:hover .avatar { filter: brightness(.94); }
+.author-link:focus-visible { outline: 2px solid var(--nexsuz-primary); outline-offset: 2px; }
+
+/* post text (Show more / Show less) */
+app-expandable-text.post-text { font-family: Verdana, Geneva, Tahoma, sans-serif; color: #413f3f; font-size: 14px; margin-bottom: 14px; }

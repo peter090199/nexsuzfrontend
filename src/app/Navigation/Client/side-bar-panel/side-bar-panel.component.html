@@ -195,7 +195,7 @@
 <nav class="tab-bar" *ngIf="isMobile" aria-label="Primary" [class.behind-drawer]="sidebarOpen" [attr.aria-hidden]="sidebarOpen ? 'true' : null" data-testid="tab-bar">
   <ng-container *ngFor="let item of tabItems; trackBy: trackByItem">
     <a *ngIf="!item.submenus?.length; else tabParent" class="tab-btn" [routerLink]="item.route"
-      routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" [attr.aria-label]="item.label | nxMenu">
+      routerLinkActive="active" [routerLinkActiveOptions]="tabActiveOptions" [attr.aria-label]="item.label | nxMenu">
       <span class="tab-icon">
         <i *ngIf="faIcon(item); else tabMat" [class]="faIcon(item)" aria-hidden="true"></i>
         <ng-template #tabMat><mat-icon>{{ materialIcon(item) }}</mat-icon></ng-template>

@@ -28,7 +28,7 @@
         <h2>We couldn't open this job</h2>
         <p>{{ loadError }}</p>
         <div class="aj-nav">
-            <button mat-stroked-button type="button" [routerLink]="['/' + sharedRoutines.getRole() + '/recommended-jobs']">Browse jobs</button>
+            <button mat-stroked-button type="button" [routerLink]="['/' + sharedRoutines.getRole() + '/search']" [queryParams]="{ type: 'jobs' }">Browse jobs</button>
             <button mat-flat-button color="primary" type="button" (click)="retryLoad()">Try again</button>
         </div>
     </mat-card>

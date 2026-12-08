@@ -51,6 +51,27 @@ describe('ShareJobDialogComponent', () => {
     expect((fixture.nativeElement as HTMLElement).textContent).toContain('press Ctrl+C');
   });
 
+  it('desktop Messenger (no App ID): copies the link, opens Messenger and says to paste it', async () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: false } as MediaQueryList);   // desktop
+    const fixture = create();
+    const write = spyOn(navigator.clipboard, 'writeText').and.returnValue(Promise.resolve());
+    const open = spyOn(window, 'open');
+    expect(fixture.componentInstance.messengerUrl).toBeNull();
+
+    await fixture.componentInstance.messengerWeb();
+    fixture.detectChanges();
+
+    expect(write).toHaveBeenCalledWith(data.url);
+    expect(open).toHaveBeenCalledWith('https://www.messenger.com/', '_blank', 'noopener');
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('paste it in your Messenger chat');
+  });
+
+  it('phones get the Messenger app link with the job link encoded', () => {
+    spyOn(window, 'matchMedia').and.returnValue({ matches: true } as MediaQueryList);
+    const c = create().componentInstance;
+    expect(c.messengerHref).toBe(`fb-messenger://share/?link=${encodeURIComponent(data.url)}`);
+  });
+
   it('closes', () => {
     const fixture = create();
     fixture.componentInstance.close();

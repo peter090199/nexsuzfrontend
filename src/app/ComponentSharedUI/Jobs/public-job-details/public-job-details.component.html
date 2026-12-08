@@ -148,19 +148,22 @@
 
       <!-- ============ sidebar ============ -->
       <aside class="pj-side" aria-label="Job summary and company">
-        <section class="pj-card">
+        <section class="pj-card pj-summary">
           <h2>Job summary</h2>
-          <dl class="pj-dl">
-            <ng-container *ngIf="salary(job) as s"><dt>Salary</dt><dd>{{ s }}</dd></ng-container>
-            <ng-container *ngIf="job.employment_type"><dt>Employment type</dt><dd>{{ job.employment_type }}</dd></ng-container>
-            <ng-container *ngIf="arrangement(job.work_type) as a"><dt>Work arrangement</dt><dd>{{ a }}<span class="muted" *ngIf="a !== job.work_type"> ({{ job.work_type }})</span></dd></ng-container>
-            <ng-container *ngIf="job.experience_level"><dt>Experience</dt><dd>{{ job.experience_level }}</dd></ng-container>
-            <ng-container *ngIf="job.job_position"><dt>Position</dt><dd>{{ job.job_position }}</dd></ng-container>
-            <ng-container *ngIf="job.vacancies"><dt>Vacancies</dt><dd>{{ job.vacancies }}</dd></ng-container>
-            <ng-container *ngIf="job.location"><dt>Location</dt><dd>{{ job.location }}</dd></ng-container>
-            <ng-container *ngIf="job.created_at"><dt>Date posted</dt><dd>{{ job.created_at.replace(' ', 'T') | date:'mediumDate' }}</dd></ng-container>
-            <ng-container *ngIf="job.application_deadline"><dt>Application deadline</dt><dd>{{ job.application_deadline | date:'mediumDate' }}</dd></ng-container>
-            <dt>Job reference</dt><dd>{{ job.transNo }}</dd>
+          <!-- one tile per item (label above value); the grid picks 2-4 columns from the space it has -->
+          <dl class="pj-sum">
+            <div class="pj-sum-item wide" *ngIf="salary(job) as s"><dt>Salary</dt><dd class="pj-sum-salary">{{ s }}</dd></div>
+            <div class="pj-sum-item" *ngIf="job.employment_type"><dt>Employment type</dt><dd>{{ job.employment_type }}</dd></div>
+            <div class="pj-sum-item" *ngIf="arrangement(job.work_type) as a">
+              <dt>Work arrangement</dt><dd>{{ a }}<span class="pj-sum-note" *ngIf="a !== job.work_type">{{ job.work_type }}</span></dd>
+            </div>
+            <div class="pj-sum-item" *ngIf="job.experience_level"><dt>Experience</dt><dd>{{ job.experience_level }}</dd></div>
+            <div class="pj-sum-item" *ngIf="job.job_position"><dt>Position</dt><dd>{{ job.job_position }}</dd></div>
+            <div class="pj-sum-item" *ngIf="job.vacancies"><dt>Vacancies</dt><dd>{{ job.vacancies }}</dd></div>
+            <div class="pj-sum-item" *ngIf="job.location"><dt>Location</dt><dd>{{ job.location }}</dd></div>
+            <div class="pj-sum-item" *ngIf="job.created_at"><dt>Date posted</dt><dd>{{ job.created_at.replace(' ', 'T') | date:'mediumDate' }}</dd></div>
+            <div class="pj-sum-item" *ngIf="job.application_deadline"><dt>Apply by</dt><dd>{{ job.application_deadline | date:'mediumDate' }}</dd></div>
+            <div class="pj-sum-item"><dt>Job reference</dt><dd>{{ job.transNo }}</dd></div>
           </dl>
           <button type="button" class="pj-share-link" (click)="share()" aria-haspopup="dialog">
             <mat-icon inline>share</mat-icon> Share this job

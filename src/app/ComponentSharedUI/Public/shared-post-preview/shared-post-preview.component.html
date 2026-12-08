@@ -1,0 +1,41 @@
+<div class="sp" *ngIf="original?.available; else gone" [class.compact]="compact">
+  <div class="sp-head">
+    <a class="sp-author" [routerLink]="author" [attr.aria-label]="'Open the profile of ' + (original?.fullname || 'the author')">
+      <img class="sp-avatar" [src]="original?.photo_pic || 'assets/images/default.png'" nxFallback alt="">
+    </a>
+    <span class="sp-who">
+      <a class="sp-author sp-name" [routerLink]="author"><strong data-no-translate>{{ original?.fullname || 'NEXSUZ member' }}</strong></a>
+      <small>
+        <a class="sp-date" [routerLink]="link" [attr.aria-label]="'Open the original post'">{{ original?.created_at | date:'mediumDate' }}</a>
+        <span class="sp-dot" aria-hidden="true">·</span>
+        <mat-icon class="sp-priv" [matTooltip]="privacyOf(original?.status).label" aria-hidden="true">{{ privacyOf(original?.status).icon }}</mat-icon>
+      </small>
+    </span>
+  </div>
+
+  <app-expandable-text class="sp-caption" *ngIf="original?.caption" [text]="original?.caption" [lines]="compact ? 3 : 5"
+    [(expanded)]="captionOpen"></app-expandable-text>
+
+  <div class="sp-media" *ngIf="images.length" [attr.data-count]="images.length">
+    <figure *ngFor="let img of images; let i = index" (click)="image(i, $event)">
+      <img [src]="img.path_url" alt="Picture from the original post" loading="lazy">
+      <figcaption *ngIf="more && i === images.length - 1">+{{ more }}</figcaption>
+    </figure>
+  </div>
+  <ng-container *ngIf="!compact">
+    <video *ngFor="let v of original?.videos" controls preload="metadata" [src]="v.path_url"></video>
+  </ng-container>
+  <p class="sp-videos" *ngIf="compact && original?.videos?.length">
+    <mat-icon inline>videocam</mat-icon> {{ original?.videos?.length }} video{{ original?.videos?.length === 1 ? '' : 's' }}
+  </p>
+</div>
+
+<ng-template #gone>
+  <div class="sp sp-gone" role="note">
+    <mat-icon aria-hidden="true">link_off</mat-icon>
+    <div>
+      <strong>This content isn't available right now</strong>
+      <span>It may have been deleted, or its owner changed who can see it.</span>
+    </div>
+  </div>
+</ng-template>

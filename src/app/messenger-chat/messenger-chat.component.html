@@ -110,7 +110,7 @@
           <strong data-no-translate>{{ selected.fullname }}</strong>
           <small [class.on]="selected.is_online">{{ selected.is_online ? 'Online' : 'Offline' }}</small>
         </span>
-        <a mat-icon-button class="prof" *ngIf="selected.code" [routerLink]="['/' + routines.getRole() + '/profile', selected.code]"
+        <a mat-icon-button class="prof" *ngIf="selected.code" [routerLink]="profileLink(selected.code, selected.role_code || 'DEF-USERS')"
           matTooltip="View profile" aria-label="View profile"><mat-icon>person</mat-icon></a>
       </header>
 
@@ -187,13 +187,17 @@
         </div>
 
         <div class="row">
-          <button type="button" mat-icon-button class="emoji-btn" [class.on]="emojiOpen" (click)="toggleEmoji()" aria-label="Emoji" aria-haspopup="dialog"
+          <button type="button" mat-icon-button class="emoji-btn" [class.on]="emojiOpen" (mousedown)="$event.preventDefault()" (click)="toggleEmoji()" aria-label="Emoji" aria-haspopup="dialog"
             [attr.aria-expanded]="emojiOpen"><mat-icon>sentiment_satisfied_alt</mat-icon></button>
 
-          <textarea #composerInput class="input" rows="1" [(ngModel)]="draft" (input)="resizeComposer()" (focus)="onComposerFocus()" (keydown)="onKeydown($event)"
-            [maxlength]="maxLength" placeholder="Aa" aria-label="Write a message"></textarea>
+          <textarea #composerInput class="input" rows="1" [(ngModel)]="draft" (input)="resizeComposer()" (focus)="onComposerFocus()" (blur)="onComposerBlur()" (keydown)="onKeydown($event)"
+            [maxlength]="maxLength" placeholder="Type your message..." aria-label="Write a message" enterkeyhint="send" autocapitalize="sentences"
+            data-testid="composer"></textarea>
 
-          <button type="button" class="send" (click)="send()" [disabled]="!canSend" aria-label="Send message"><mat-icon>send</mat-icon></button>
+          <!-- mousedown is cancelled so a tap does not take focus from the message box: on phones the keyboard stays
+               open, nothing jumps under the finger, and the tap really sends -->
+          <button type="button" class="send" (mousedown)="$event.preventDefault()" (click)="send()" [disabled]="!canSend"
+            aria-label="Send message" data-testid="send"><mat-icon>send</mat-icon></button>
         </div>
         <small class="count" *ngIf="draft.length > maxLength - 300">{{ draft.length }} / {{ maxLength }}</small>
       </footer>

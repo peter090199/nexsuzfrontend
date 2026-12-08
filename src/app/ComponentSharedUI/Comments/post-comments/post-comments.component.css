@@ -91,3 +91,9 @@
   .attachment img { max-height: 200px; }
 }
 @media (prefers-reduced-motion: reduce) { .item, .sk { animation: none; } }
+
+/* avatar and name open the commenter's profile */
+a.author { color: inherit; text-decoration: none; flex-shrink: 0; align-self: flex-start; }
+a.name.author { display: inline-block; }
+a.author[href]:hover.name, a.author[href]:focus-visible.name { text-decoration: underline; }
+a.author:focus-visible { outline: 2px solid #0a66c2; outline-offset: 2px; border-radius: 6px; }

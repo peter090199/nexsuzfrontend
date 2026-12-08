@@ -1,4 +1,11 @@
-<div class="js" [class.two]="layout === 'two_column'" [class.side]="layout === 'sidebar'">
+<div class="js" [class.two]="layout === 'two_column'" [class.side]="layout === 'sidebar'"
+  [class.m-cards]="mobile === 'cards'" [class.m-compact]="mobile === 'compact'" [class.m-tabs]="mobile === 'tabs'">
+
+  <!-- phones, Tabs layout: one section at a time (hidden on wider screens, see the CSS) -->
+  <div class="js-tabs" *ngIf="mobile === 'tabs' && shown.length > 1" role="tablist" aria-label="Job sections">
+    <button type="button" class="js-tab" *ngFor="let s of shown; trackBy: trackKey" role="tab"
+      [class.on]="activeKey === s.key" [attr.aria-selected]="activeKey === s.key" (click)="active = s.key">{{ s.label }}</button>
+  </div>
 
   <div class="js-main">
     <ng-container *ngFor="let s of main; trackBy: trackKey">
@@ -15,9 +22,17 @@
 </div>
 
 <ng-template #sectionTpl let-s>
-  <section class="jt-sec" [attr.data-sec]="s.key" [class.questions]="s.key === 'questions'">
-    <h3>{{ s.label }}</h3>
+  <section class="jt-sec" [attr.data-sec]="s.key" [class.questions]="s.key === 'questions'"
+    [class.closed]="mobile === 'compact' && !isOpen(s.key)" [class.inactive]="mobile === 'tabs' && activeKey !== s.key">
+    <h3 *ngIf="mobile !== 'compact'">{{ s.label }}</h3>
+    <!-- phones, Compact layout: the heading opens and closes the section (always open on wider screens) -->
+    <h3 *ngIf="mobile === 'compact'" class="js-head">
+      <button type="button" class="js-toggle" [attr.aria-expanded]="isOpen(s.key)" (click)="toggle(s.key)">
+        <span>{{ s.label }}</span><span class="js-chev" aria-hidden="true"></span>
+      </button>
+    </h3>
 
+    <div class="js-body">
     <ng-container [ngSwitch]="s.key">
 
       <p *ngSwitchCase="'summary'">{{ job.job_about }}</p>
@@ -60,5 +75,6 @@
       </ng-container>
 
     </ng-container>
+    </div>
   </section>
 </ng-template>

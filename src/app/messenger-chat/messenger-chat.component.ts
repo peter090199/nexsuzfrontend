@@ -1,6 +1,6 @@
 import { TranslateService } from '@ngx-translate/core';
 import { TextTranslationService } from '../ComponentSharedUI/see-translation/see-translation.component';
-import { Component, ElementRef, OnDestroy, OnInit, TemplateRef, ViewChild, Injector } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, OnInit, TemplateRef, ViewChild, Injector } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { Subscription, interval } from 'rxjs';
@@ -12,8 +12,10 @@ import { NotificationsService } from '../services/Global/notifications.service';
 import { SharedRoutinesService } from '../services/Function/shared-routines.service';
 import { NotificationPrefsService } from '../services/notification-prefs.service';
 import { NotificationDeliveryService } from '../services/notification-delivery.service';
+import { profileLink } from '../ComponentSharedUI/Public/profile-link';
 
 export interface Peer {
+  role_code?: string | null;
   user_id: number;
   code?: string | number;
   fullname: string;
@@ -73,9 +75,10 @@ const RUN_GAP_MS = 5 * 60 * 1000;
   templateUrl: './messenger-chat.component.html',
   styleUrls: ['./messenger-chat.component.css']
 })
-export class MessengerChatComponent implements OnInit, OnDestroy {
+export class MessengerChatComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('scroller') scroller?: ElementRef<HTMLElement>;
   @ViewChild('composerInput') composerInput?: ElementRef<HTMLTextAreaElement>;
+  readonly profileLink = profileLink;
   @ViewChild('newDialog') newDialog!: TemplateRef<unknown>;
 
   readonly maxLength = MAX_LENGTH;
@@ -181,8 +184,36 @@ export class MessengerChatComponent implements OnInit, OnDestroy {
     this.subs.add(interval(POLL_MS).subscribe(() => { if (!document.hidden) { this.refresh(); } }));
   }
 
+  ngAfterViewInit(): void {
+    this.fitToScreen();
+    setTimeout(() => this.fitToScreen(), 300);       // again once the top bar and fonts have settled
+  }
+
+  /**
+   * The chat box fills exactly the space left on screen: from where it starts (under the top bar) down to the
+   * bottom of the visible area, less the page's bottom padding (which also keeps it above the phone tab bar).
+   * Measured instead of a fixed calc(), so the message box is never pushed below the screen whatever the
+   * top bar, page padding or tab bar measure at this width.
+   */
+  @HostListener('window:resize')
+  fitToScreen(): void {
+    this.measureTabBar();
+    const box = this.host.nativeElement.querySelector('.msgr') as HTMLElement | null;
+    if (!box) { return; }
+    const scroller = (box.closest('.mat-drawer-content') as HTMLElement | null) || (document.scrollingElement as HTMLElement);
+    const scrollerTop = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+    const top = box.getBoundingClientRect().top - scrollerTop + scroller.scrollTop;   // where the box starts in the page
+    const page = box.closest('.page-content') as HTMLElement | null;
+    const below = (page ? parseFloat(getComputedStyle(page).paddingBottom) || 0 : 0) + (parseFloat(getComputedStyle(box).marginBottom) || 0);
+    const visible = scroller === document.scrollingElement ? window.innerHeight : (scroller.clientHeight || window.innerHeight);
+    const height = Math.max(320, Math.floor(visible - top - below));
+    box.style.height = height + 'px';
+    box.style.minHeight = '0';
+  }
+
   ngOnDestroy(): void {
     this.unwatchVisualViewport();
+    document.body.classList.remove('nx-chat-typing');
     this.delivery.activeChatUserId = null;
     this.subs.unsubscribe();
     this.dialogRef?.close();
@@ -193,38 +224,71 @@ export class MessengerChatComponent implements OnInit, OnDestroy {
   // (iPhone Safari does not shrink the page when the keyboard opens; Android Chrome does).
   private vv: VisualViewport | null = typeof window !== 'undefined' ? (window.visualViewport || null) : null;
   private lastVvHeight = 0;
+  /** the tallest visible height seen at this screen width: the keyboard is "open" when the visible area is much smaller */
+  private tallest = 0;
+  private tallestWidth = 0;
   private readonly onViewportChange = (): void => {
     const vv = this.vv;
     const el = this.host.nativeElement;
-    if (!vv) { return; }
-    el.style.setProperty('--vvh', Math.round(vv.height) + 'px');
-    el.style.setProperty('--vvt', Math.round(vv.offsetTop) + 'px');
-    const keyboard = window.innerHeight - vv.height > 120;      // the keyboard is taking space
+    const visible = vv ? vv.height : window.innerHeight;
+    if (window.innerWidth !== this.tallestWidth) { this.tallestWidth = window.innerWidth; this.tallest = 0; }   // rotated
+    this.tallest = Math.max(this.tallest, window.innerHeight, visible);
+    el.style.setProperty('--vvh', Math.round(visible) + 'px');
+    el.style.setProperty('--vvt', Math.round(vv ? vv.offsetTop : 0) + 'px');
+    // keyboard: the message box has focus and the visible area lost a keyboard's height. Works on iPhone Safari (only the
+    // visual viewport shrinks) and on Android browsers that shrink the whole page (innerHeight drops too).
+    const typing = document.activeElement === this.composerInput?.nativeElement;
+    const keyboard = typing && this.tallest - visible > 150;
     el.classList.toggle('kb-open', keyboard);
-    if (Math.abs(vv.height - this.lastVvHeight) > 40) {
-      this.lastVvHeight = vv.height;
+    // while typing in an open chat on a phone, the bottom navigation steps aside so the box sits right on the keyboard
+    document.body.classList.toggle('nx-chat-typing', keyboard && this.chatOpen);
+    this.measureTabBar();
+    if (Math.abs(visible - this.lastVvHeight) > 40) {
+      this.lastVvHeight = visible;
       if (this.selected) { setTimeout(() => this.scrollToBottom(false), 60); }   // keep the newest message in view
     }
   };
 
+  /**
+   * Phones: the bottom navigation (Dashboard, Home, Messaging, ...) stays on screen under an open chat, so the chat
+   * ends where the bar starts (--tabbar). While the keyboard is open the bar is behind it and the chat uses the
+   * whole visible area. Measured from the bar itself: its height includes the iPhone home-bar safe area.
+   */
+  private measureTabBar(): void {
+    const bar = document.querySelector('.tab-bar') as HTMLElement | null;
+    const shown = !!bar && getComputedStyle(bar).display !== 'none' && getComputedStyle(bar).visibility !== 'hidden'
+      && !document.body.classList.contains('nx-chat-typing');
+    const h = shown ? Math.round(bar!.getBoundingClientRect().height) : 0;
+    this.host.nativeElement.style.setProperty('--tabbar', h + 'px');
+    this.host.nativeElement.classList.toggle('has-tabbar', h > 0);
+  }
+
   private watchVisualViewport(): void {
-    if (!this.vv) { return; }
+    this.measureTabBar();
+    if (!this.vv) { window.addEventListener('resize', this.onViewportChange); this.onViewportChange(); return; }
     this.vv.addEventListener('resize', this.onViewportChange);
     this.vv.addEventListener('scroll', this.onViewportChange);
     this.onViewportChange();
   }
 
   private unwatchVisualViewport(): void {
+    window.removeEventListener('resize', this.onViewportChange);
     this.vv?.removeEventListener('resize', this.onViewportChange);
     this.vv?.removeEventListener('scroll', this.onViewportChange);
   }
 
   /** tapping the message box: after the keyboard opens, make sure the box and the newest message are on screen */
+  /**
+   * Tapping the message box: once the keyboard is up, re-measure and keep the newest message in view.
+   * No scrollIntoView: the chat is already pinned to the visible area, and scrolling would move the page behind it.
+   */
   onComposerFocus(): void {
-    setTimeout(() => {
-      this.composerInput?.nativeElement.scrollIntoView({ block: 'nearest' });
-      this.scrollToBottom(false);
-    }, 300);
+    [80, 350, 700].forEach(ms => setTimeout(() => { this.onViewportChange(); if (ms === 350) { this.scrollToBottom(false); } }, ms));
+  }
+
+  /** keyboard closing: back to the normal layout, the composer above the bottom navigation */
+  onComposerBlur(): void {
+    [80, 400].forEach(ms => setTimeout(() => this.onViewportChange(), ms));
   }
 
   // =================================================================== conversation list
@@ -370,7 +434,7 @@ export class MessengerChatComponent implements OnInit, OnDestroy {
       this.groups = [];
       this.newBelow = 0;
     }
-    this.selected = { user_id: p.user_id, code: p.code, fullname: p.fullname, photo_pic: p.photo_pic, is_online: p.is_online };
+    this.selected = { user_id: p.user_id, code: p.code, fullname: p.fullname, photo_pic: p.photo_pic, is_online: p.is_online, role_code: p.role_code ?? null };
     this.delivery.activeChatUserId = p.user_id;       // a message from this person is already on screen: no popup for it
     this.chatOpen = true;
     this.emojiOpen = false;
@@ -388,7 +452,7 @@ export class MessengerChatComponent implements OnInit, OnDestroy {
     this.loadPeople(() => { const p = this.people.find(x => x.user_id === id); if (p) { this.open(p); } });
   }
 
-  closeChat(): void { this.delivery.activeChatUserId = null; this.chatOpen = false; this.selected = null; this.messages = []; this.groups = []; this.emojiOpen = false; }
+  closeChat(): void { document.body.classList.remove('nx-chat-typing'); this.delivery.activeChatUserId = null; this.chatOpen = false; this.selected = null; this.messages = []; this.groups = []; this.emojiOpen = false; }
 
   loadMessages(initial: boolean): void {
     const peer = this.selected;
@@ -442,7 +506,7 @@ export class MessengerChatComponent implements OnInit, OnDestroy {
   private syncSelectedFromList(): void {
     if (!this.selected) { return; }
     const c = this.conversations.find(x => x.user_id === this.selected!.user_id);
-    if (c) { this.selected = { ...this.selected, is_online: c.is_online, photo_pic: c.photo_pic ?? this.selected.photo_pic, code: c.code ?? this.selected.code }; }
+    if (c) { this.selected = { ...this.selected, is_online: c.is_online, photo_pic: c.photo_pic ?? this.selected.photo_pic, code: c.code ?? this.selected.code, role_code: c.role_code ?? this.selected.role_code }; }
   }
 
   // =================================================================== sending
@@ -462,6 +526,8 @@ export class MessengerChatComponent implements OnInit, OnDestroy {
     this.rebuild();
     setTimeout(() => this.scrollToBottom(true), 0);
     this.deliver(tmp);
+    // desktop: keep typing in the box (phones keep focus anyway: the Send tap does not take it)
+    if (!this.isTouch && document.activeElement !== this.composerInput?.nativeElement) { this.composerInput?.nativeElement.focus(); }
   }
 
   retry(m: ChatMessage): void {
@@ -493,6 +559,8 @@ export class MessengerChatComponent implements OnInit, OnDestroy {
       }
     });
   }
+
+  private get isTouch(): boolean { return typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(pointer: coarse)').matches; }
 
   onKeydown(e: KeyboardEvent): void {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); this.send(); }

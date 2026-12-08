@@ -22,18 +22,21 @@
   <mat-card *ngFor="let post of posts">
     <div class="post-header">
 
-      <img class="avatar" [src]="post.photo_pic || 'assets/images/default.png'" nxFallback [alt]="post.fullname">
+      <!-- avatar and name open the author's profile -->
+      <a class="author-link" [routerLink]="profileLink(post.code, post.role_code)" [attr.aria-label]="'Open the profile of ' + post.fullname">
+        <img class="avatar" [src]="post.photo_pic || 'assets/images/default.png'" nxFallback [alt]="post.fullname">
+      </a>
 
       <div class="user-info">
         <!-- names are never translated -->
         <h4 class="name" data-no-translate>
-          {{ post.fullname }}
+          <a class="author-link name-link" [routerLink]="profileLink(post.code, post.role_code)">{{ post.fullname }}</a><span class="shared-tag" *ngIf="post.is_repost"> shared a post</span>
         </h4>
 
         <div class="meta">
-          <small class="time">
-            {{ post.created_at | date:'short' }}
-          </small>
+          <a class="time" [routerLink]="['/posts', post.posts_uuid]" [attr.aria-label]="'Open this post, posted ' + (post.created_at | date:'medium')">
+            <small>{{ post.created_at | date:'short' }}</small>
+          </a>
           <span class="privacy" [ngClass]="'p' + privacyOf(post.status).value" [matTooltip]="privacyOf(post.status).hint"
             [attr.aria-label]="'Visible to: ' + privacyOf(post.status).label">
             <mat-icon>{{ privacyOf(post.status).icon }}</mat-icon>{{ privacyOf(post.status).label }}
@@ -41,32 +44,39 @@
         </div>
       </div>
 
-      <!-- options are only offered on your own posts -->
-      <ng-container *ngIf="post.is_owner">
-      <button mat-icon-button class="more-btn" [matMenuTriggerFor]="menu" class="menu-btn" aria-label="Post Options">
+      <!-- post options: open, copy link and save for everyone; edit and delete on your own posts -->
+      <button mat-icon-button [matMenuTriggerFor]="menu" class="menu-btn" aria-label="Post options">
         <mat-icon>more_horiz</mat-icon>
       </button>
 
-      <mat-menu #menu="matMenu">
-        <button mat-menu-item (click)="onEditPost(post)">Edit</button>
-        <button mat-menu-item (click)="onDelete(post)" [disabled]="isLoading">
-          <ng-container *ngIf="!isLoading; else deletingTpl">Delete</ng-container>
-          <ng-template #deletingTpl>
-            <mat-progress-spinner diameter="20" mode="indeterminate" color="warn"></mat-progress-spinner>
-          </ng-template>
+      <mat-menu #menu="matMenu" xPosition="before">
+        <a mat-menu-item [routerLink]="['/posts', post.posts_uuid]"><mat-icon>open_in_new</mat-icon> Open post</a>
+        <button mat-menu-item (click)="copyLink(post)"><mat-icon>link</mat-icon> Copy link</button>
+        <button mat-menu-item (click)="toggleSave(post)" [disabled]="post.saveBusy">
+          <mat-icon>{{ post.saved ? 'bookmark_remove' : 'bookmark_add' }}</mat-icon> {{ post.saved ? 'Unsave post' : 'Save post' }}
         </button>
+        <ng-container *ngIf="post.is_owner">
+          <button mat-menu-item (click)="onEditPost(post)"><mat-icon>edit</mat-icon> {{ post.is_repost ? 'Edit share' : 'Edit' }}</button>
+          <button mat-menu-item (click)="onDelete(post)" [disabled]="isLoading">
+            <ng-container *ngIf="!isLoading; else deletingTpl"><mat-icon>delete</mat-icon> Delete</ng-container>
+            <ng-template #deletingTpl>
+              <mat-progress-spinner diameter="20" mode="indeterminate" color="warn"></mat-progress-spinner>
+            </ng-template>
+          </button>
+        </ng-container>
       </mat-menu>
-      </ng-container>
 
     </div>
-    <!-- CAPTION -->
-    <p style="font-family: Verdana, Geneva, Tahoma, sans-serif; color: #413f3f; font-size: 14px; margin-bottom: 20px; text-align: justify;" data-no-translate>
-      {{ post.expanded ? post.caption : (post.caption | slice:0:200) }}
-      <a *ngIf="post.caption?.length > 200" (click)="post.expanded = !post.expanded">
-        {{ post.expanded ? 'See less' : 'See more' }}
-      </a>
-    </p>
+    <!-- CAPTION (a repost's caption is the sharer's own message, and may be empty) -->
+    <ng-container *ngIf="post.caption">
+    <!-- about five lines, then Show more / Show less (each post keeps its own state) -->
+    <app-expandable-text class="post-text" [text]="post.caption" [lines]="5" [(expanded)]="post.expanded"></app-expandable-text>
     <app-see-translation [text]="post.caption"></app-see-translation>
+    </ng-container>
+
+    <!-- REPOST: the original, referenced (never copied) -->
+    <app-shared-post-preview *ngIf="post.is_repost" class="repost" [original]="post.shared"
+      (openImage)="openImages($event.images, $event.index)"></app-shared-post-preview>
 
     <!-- IMAGES -->
     <div class="post-gallery" *ngIf="post.images?.length"
@@ -85,12 +95,13 @@
     </video>
 
     <!-- REACTION AND COMMENT COUNTS -->
-    <div class="counts" *ngIf="post.reaction_summary?.total || post.comments_count">
+    <div class="counts" *ngIf="post.reaction_summary?.total || post.comments_count || post.shares_count">
       <app-reaction-summary [summary]="post.reaction_summary" (openList)="openReactions(post.id)"></app-reaction-summary>
       <span class="spacer"></span>
       <button type="button" class="count-btn" *ngIf="post.comments_count" (click)="toggleComments(post)">
         {{ post.comments_count }} {{ post.comments_count === 1 ? 'comment' : 'comments' }}
       </button>
+      <span class="count-txt" *ngIf="post.shares_count">{{ post.shares_count }} {{ post.shares_count === 1 ? 'share' : 'shares' }}</span>
     </div>
 
     <!-- ACTIONS -->
@@ -100,6 +111,10 @@
       <button type="button" class="act-btn" [class.active]="post.showComments" (click)="toggleComments(post)"
         [attr.aria-expanded]="!!post.showComments">
         <mat-icon>chat_bubble_outline</mat-icon> Comment
+      </button>
+      <button type="button" class="act-btn" (click)="share(post)" data-testid="share-btn"
+        [attr.aria-label]="post.can_share ? 'Share this post' : 'Share: copy the link to this post'">
+        <mat-icon>share</mat-icon> Share
       </button>
     </div>
 
