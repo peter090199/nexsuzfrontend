@@ -55,20 +55,19 @@ describe('AccountTypePlanComponent', () => {
     expect(el().textContent).toContain('Hire');
   });
 
-  it('lists included features with their limits and keeps the missing ones hidden until asked', async () => {
+  it('a job seeker sees only the included features with their limits, never the missing ones', async () => {
     await setup('DEF-USERS', of({ success: true, data: { plans: [plan()] } }));
     expect(component.featureRows(component.plans[0]).map(f => f.name)).toEqual(['Apply to Jobs', 'Connections']);
     expect(component.featureRows(component.plans[0])[1].detail).toBe('15');
     expect(el().textContent).toContain('15');
     expect(el().textContent).toContain('2 features included');
     expect(el().textContent).not.toContain('AI Resume Optimization');
-    expect(component.hasMissing(component.plans[0])).toBeTrue();
+    expect(component.hasMissing(component.plans[0])).toBeFalse();
+    expect(el().querySelector('.more-btn')).toBeNull();
 
-    component.toggleMissing('P1');
+    component.toggleMissing('P1');                           // even if asked, a job seeker is not shown them
     fixture.detectChanges();
-    expect(el().textContent).toContain('AI Resume Optimization');
-    expect(component.featureRows(component.plans[0]).find(f => f.name === 'AI Resume Optimization')!.included).toBeFalse();
-    expect(el().querySelector('.feature.na')).toBeTruthy();
+    expect(el().textContent).not.toContain('AI Resume Optimization');
   });
 
   it('shows "Unlimited" limits', async () => {

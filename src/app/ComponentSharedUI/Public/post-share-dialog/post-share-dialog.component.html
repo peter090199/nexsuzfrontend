@@ -18,7 +18,7 @@
         <span class="ps-feed-ico"><mat-icon>dynamic_feed</mat-icon></span>
         <span class="ps-feed-txt">
           <strong>Share to Feed</strong>
-          <small>Post it on your feed with your own message</small>
+          <small>{{ signedIn ? 'Post it on your feed with your own message' : 'Sign in to post it on your feed' }}</small>
         </span>
         <mat-icon class="ps-chev" aria-hidden="true">chevron_right</mat-icon>
       </button>

@@ -79,9 +79,9 @@ export class PostShareService {
     return this.http.get(`${_url}posts/saved`, { headers: this.headers(), params: { page: String(page) } });
   }
 
-  /** the app's own post page; the API gives it, else it is built from this origin */
+  /** the post's permanent public address (/p/{uuid}); the API gives it, else it is built from this origin */
   static permalink(post: any): string {
-    return post?.permalink || `${location.origin}/posts/${post?.posts_uuid}`;
+    return post?.permalink || `${location.origin}/p/${post?.posts_uuid}`;
   }
 
   /** the link for other sites (link-preview page on the API); falls back to the permalink */

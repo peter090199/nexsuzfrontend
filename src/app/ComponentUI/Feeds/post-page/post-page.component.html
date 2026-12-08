@@ -24,15 +24,15 @@
     <section class="pp-card pp-state" *ngIf="!loading && state === 'missing'" role="alert">
       <mat-icon>link_off</mat-icon>
       <h1>This post isn't available</h1>
-      <p>It may have been deleted, or its owner only shares it with certain people.</p>
+      <p>It may have been deleted, made private, or its owner only shares it with certain people.</p>
       <a mat-flat-button color="primary" [routerLink]="home">Go to your feed</a>
     </section>
 
     <!-- signed out, and the post is not public -->
     <section class="pp-card pp-state" *ngIf="!loading && state === 'signin'" role="alert">
       <mat-icon>lock</mat-icon>
-      <h1>Sign in to see this post</h1>
-      <p>This post is only visible to some people on Nexsuz. If it was shared with you, sign in and you'll come straight back here.</p>
+      <h1>This post isn't available</h1>
+      <p>It may have been deleted or made private. If its owner shared it with you, sign in and you'll come straight back here.</p>
       <a mat-flat-button color="primary" [routerLink]="['/signin']" [queryParams]="{ returnUrl: returnUrl }">Sign in</a>
     </section>
 
@@ -109,9 +109,15 @@
         <app-post-comments *ngIf="post.showComments" [postUuid]="post.posts_uuid" (countChange)="post.comments_count = $event"></app-post-comments>
       </ng-container>
 
+      <!-- visitors: reading, sharing and copying the link need no account; Like and Comment ask to sign in -->
       <ng-template #visitor>
+        <div class="pp-actions" data-testid="visitor-actions">
+          <button type="button" class="pp-act" (click)="signInFor()" data-testid="visitor-like"><mat-icon>thumb_up_off_alt</mat-icon> Like</button>
+          <button type="button" class="pp-act" (click)="signInFor()" data-testid="visitor-comment"><mat-icon>chat_bubble_outline</mat-icon> Comment</button>
+          <button type="button" class="pp-act" (click)="share()" data-testid="share-btn"><mat-icon>share</mat-icon> Share</button>
+        </div>
         <div class="pp-visitor">
-          <p>Sign in to react, comment and share.</p>
+          <p>Join Nexsuz to like, comment and connect with {{ post.fullname || 'the author' }}.</p>
           <a mat-flat-button color="primary" [routerLink]="['/signin']" [queryParams]="{ returnUrl: returnUrl }">Sign in</a>
           <a mat-stroked-button color="primary" routerLink="/register">Join Nexsuz</a>
         </div>

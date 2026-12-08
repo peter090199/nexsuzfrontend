@@ -29,7 +29,7 @@ export class SharedPostPreviewComponent {
   get more(): number { return Math.max(0, (this.original?.images || []).length - this.images.length); }
   /** the original author's profile (not inside the share popup, where links are off) */
   get author(): any[] | null { return this.linked ? profileLink(this.original?.author_code, this.original?.role_code) : null; }
-  get link(): any[] | null { return this.linked && this.original?.posts_uuid ? ['/posts', this.original.posts_uuid] : null; }
+  get link(): any[] | null { return this.linked && this.original?.posts_uuid ? ['/p', this.original.posts_uuid] : null; }
 
   image(i: number, ev: Event): void {
     if (this.compact || !this.openImage.observers.length) { return; }

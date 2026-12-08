@@ -25,7 +25,9 @@
             "assets": [
               "src/favicon.ico",
               "src/assets",
-              "src/manifest.webmanifest"
+              "src/manifest.webmanifest",
+              "src/.htaccess",
+              "src/share-preview.php"
             ],
             "styles": [
               "src/custom-theme.scss",

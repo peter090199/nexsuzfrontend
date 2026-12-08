@@ -17,10 +17,10 @@ import { profileLink } from 'src/app/ComponentSharedUI/Public/profile-link';
 import { _url } from 'src/global-variables';
 
 /**
- * /posts/:uuid, the permanent page of one feed post. Opens on refresh and from a pasted link.
+ * /p/:uuid, the permanent public page of one feed post (also reached from the older /posts/:uuid).
  *  - Signed in: the post with reactions, comments, Share, Copy link and Save, if the server says you may see it.
- *  - Signed out: public posts only, read only, with "Sign in" coming back here afterwards.
- * Link-preview bots never run this page: shared links go through the API's /p/{uuid} Open Graph page.
+ *  - Signed out: public posts only. Share and Copy link work; Like and Comment ask to sign in (and come back here).
+ * Link-preview bots never run this page: the live web server gives them the API's Open Graph page (/og/p/{uuid}).
  */
 @Component({
   selector: 'app-post-page',
@@ -68,7 +68,12 @@ export class PostPageComponent implements OnInit, OnDestroy {
   }
 
   get home(): string { return this.role ? `/${this.role}/home` : '/'; }
-  get returnUrl(): string { return '/posts/' + this.uuid; }
+  get returnUrl(): string { return '/p/' + this.uuid; }
+
+  /** a visitor tried to react or comment: sign in first, then come straight back to this post */
+  signInFor(): void {
+    this.router.navigate(['/signin'], { queryParams: { returnUrl: this.returnUrl } });
+  }
 
   load(): void {
     this.loading = true;

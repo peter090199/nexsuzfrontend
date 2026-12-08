@@ -4,6 +4,11 @@
     # Ensure mod_rewrite is working in the root directory
     RewriteBase /
 
+    # Shared post links (/p/{uuid}): link-preview bots (Facebook, Messenger, WhatsApp, LinkedIn, ...) get the post's
+    # Open Graph page through share-preview.php. People get the app as usual (rule below).
+    RewriteCond %{HTTP_USER_AGENT} (facebookexternalhit|facebot|meta-externalagent|meta-externalfetcher|linkedinbot|twitterbot|whatsapp|slackbot|telegrambot|discordbot|skypeuripreview|pinterest|embedly|redditbot|viber|line-poker|applebot|googlebot|bingbot) [NC]
+    RewriteRule ^p/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})/?$ share-preview.php?uuid=$1 [L]
+
     # Redirect all non-file, non-directory requests to index.html
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d

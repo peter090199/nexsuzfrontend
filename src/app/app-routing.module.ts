@@ -2,7 +2,15 @@ import { UserDashboardComponent } from './ComponentUI/dashboard/user-dashboard/u
 import { MyApplicationsComponent } from './ComponentUI/jobs/my-applications/my-applications.component';
 import { TranslationPlansComponent } from './ComponentUI/system/translation-plans/translation-plans.component';
 import { NgModule } from '@angular/core';
-import { RouterModule, Routes } from '@angular/router';
+import { RouterModule, Routes, UrlSegment } from '@angular/router';
+
+/** /p/{uuid} is a post (a UUID); any other /p/{code} stays the public profile address */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export function postUuidMatcher(url: UrlSegment[]) {
+  return url.length === 2 && url[0].path === 'p' && UUID.test(url[1].path)
+    ? { consumed: url, posParams: { uuid: url[1] } }
+    : null;
+}
 import { LanguageSetupComponent } from './ComponentUI/system/language-setup/language-setup.component';
 import { PublicProfileComponent } from './ComponentSharedUI/Profile/public-profile/public-profile.component';
 import { UserhomepageComponent } from './Users/userhomepage/userhomepage.component';
@@ -90,7 +98,10 @@ export const routes: Routes = [
   { path: 'jobs/:slug', component: PublicJobDetailsComponent },
   { path: 'jobs/:slug/apply', component: PublicJobApplyComponent },
   // one feed post's permanent page (shared links, Copy link, notifications): public posts open signed out, the rest after sign-in
-  { path: 'posts/:uuid', component: PostPageComponent },
+  // the permanent public address of a post (shared links); opens without signing in, public posts only for visitors
+  { matcher: postUuidMatcher, component: PostPageComponent },
+  // the earlier address of the same page: old links and notifications keep working
+  { path: 'posts/:uuid', redirectTo: 'p/:uuid', pathMatch: 'full' },
   // public company page of a recruiter with open jobs (opaque key, business information only)
   { path: 'companies/:key', component: PublicRecruiterComponent },
   { path: 'clientsignup', component: ClientUIComponent },

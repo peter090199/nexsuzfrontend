@@ -98,7 +98,7 @@ export class NotificationComponent implements OnInit {
       : a.type === 'job_application' ? ['/' + role + '/candidates']
       : a.type === 'job_interview' || a.type === 'job_status' || a.type === 'job_review' ? ['/' + role + '/applied-jobs']
       : a.type === 'friend_accept' && a.actor ? ['/' + role + '/profile', a.actor.code]
-      : a.type === 'share' && a.post_uuid ? ['/posts', a.post_uuid]                  // the share itself, on its own page
+      : a.type === 'share' && a.post_uuid ? ['/p', a.post_uuid]                  // the share itself, on its own page
       : a.type === 'announcement' ? ['/' + role + '/home']                       // announcements are at the top of the Home feed
       : ['/' + role + '/profile'];                                  // reactions and comments are on your own posts
     this.dialogRef?.close();

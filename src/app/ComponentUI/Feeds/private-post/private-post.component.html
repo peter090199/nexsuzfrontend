@@ -37,7 +37,7 @@
       <div class="pc-meta">
         <h3 class="pc-name" data-no-translate>{{ post.fullname }}<span class="pc-shared" *ngIf="post.is_repost"> shared a post</span></h3>
         <div class="pc-sub">
-          <a class="pc-time" [routerLink]="['/posts', post.posts_uuid]" aria-label="Open this post">{{ timeAgo(post.created_at) }}</a>
+          <a class="pc-time" [routerLink]="['/p', post.posts_uuid]" aria-label="Open this post">{{ timeAgo(post.created_at) }}</a>
           <span class="pc-dot" aria-hidden="true">·</span>
           <span class="pc-privacy" [ngClass]="'p' + privacyOf(post.status).value" [matTooltip]="privacyOf(post.status).hint"
             [attr.aria-label]="'Visible to: ' + privacyOf(post.status).label">
@@ -52,7 +52,7 @@
         <mat-icon>more_horiz</mat-icon>
       </button>
       <mat-menu #menu="matMenu" xPosition="before">
-        <a mat-menu-item [routerLink]="['/posts', post.posts_uuid]"><mat-icon>open_in_new</mat-icon> Open post</a>
+        <a mat-menu-item [routerLink]="['/p', post.posts_uuid]"><mat-icon>open_in_new</mat-icon> Open post</a>
         <button mat-menu-item (click)="copyLink(post)"><mat-icon>link</mat-icon> Copy link</button>
         <button mat-menu-item (click)="toggleSave(post)" [disabled]="post.saveBusy">
           <mat-icon>{{ post.saved ? 'bookmark_remove' : 'bookmark_add' }}</mat-icon> {{ post.saved ? 'Unsave post' : 'Save post' }}

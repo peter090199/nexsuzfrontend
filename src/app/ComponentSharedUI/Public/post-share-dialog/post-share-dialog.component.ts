@@ -1,5 +1,6 @@
 import { Component, Inject, Injectable, OnDestroy, OnInit } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { Router } from '@angular/router';
 import { DomSanitizer, SafeUrl } from '@angular/platform-browser';
 import { Observable, Subject } from 'rxjs';
 import { map, takeUntil } from 'rxjs/operators';
@@ -33,7 +34,8 @@ export function sharePostText(original: SharedOriginal | null): string {
 /**
  * The Share popup of a feed post, and the "Share to Feed" composer (one dialog, two steps).
  *  - Share to Feed: a repost with my own message; the original is referenced, never copied.
- *  - Copy link: the post's own page (/posts/{uuid}); it opens only for people who may see the post.
+ *  - Copy link: the post's permanent address (/p/{uuid}); it opens only for people who may see the post.
+ *  - Signed-out visitors (a public post's page): Copy link and the other sites work; Share to Feed asks to sign in.
  *  - Facebook, Messenger, WhatsApp, LinkedIn, Email, the device's share sheet: public posts only (the server decides,
  *    can_share). They get the link-preview address, so the other site shows the post's title, text and picture.
  */
@@ -51,6 +53,7 @@ export class PostShareDialogComponent implements OnInit, OnDestroy {
   readonly canShare: boolean;
   readonly canNativeShare = typeof navigator !== 'undefined' && typeof (navigator as any).share === 'function';
   readonly maxLength = 5000;
+  readonly signedIn = PostShareService.signedIn();
 
   caption = '';
   status = 1;
@@ -75,6 +78,7 @@ export class PostShareDialogComponent implements OnInit, OnDestroy {
     private shares: PostShareService,
     private profile: ProfileService,
     private profileImages: ProfileImageService,
+    private router: Router,
     sanitizer: DomSanitizer,
   ) {
     const post = data.post || {};
@@ -97,6 +101,7 @@ export class PostShareDialogComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
+    if (!this.signedIn) { return; }              // a visitor: no profile to show (Share to Feed asks to sign in)
     // a photo just changed in this session wins over the stored one
     let livePhoto = false;
     this.profileImages.photo$.pipe(takeUntil(this.destroy$)).subscribe(url => {
@@ -143,6 +148,11 @@ export class PostShareDialogComponent implements OnInit, OnDestroy {
 
   openComposer(): void {
     if (!this.canShare) { return; }
+    if (!this.signedIn) {                        // a visitor: sign in, then back to this post
+      this.ref.close();
+      this.router.navigate(['/signin'], { queryParams: { returnUrl: '/p/' + this.data.post?.posts_uuid } });
+      return;
+    }
     this.error = '';
     this.step = 'compose';
   }

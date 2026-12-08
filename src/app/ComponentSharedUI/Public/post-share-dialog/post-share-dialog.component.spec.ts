@@ -5,6 +5,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { NexsuzTestingModule } from 'src/testing/nexsuz-testing.module';
 import { PostShareDialogComponent, sharePostText } from './post-share-dialog.component';
 import { PostShareService } from 'src/app/services/post-share.service';
+import { Router } from '@angular/router';
 
 describe('PostShareDialogComponent', () => {
   const publicPost = {
@@ -12,6 +13,9 @@ describe('PostShareDialogComponent', () => {
     images: [], videos: [], can_share: true, permalink: 'http://app.test/posts/11111111-2222-3333-4444-555555555555',
     share_url: 'http://api.test/p/11111111-2222-3333-4444-555555555555',
   };
+
+  beforeEach(() => sessionStorage.setItem('token', 'test-token'));   // signed in, unless a test says otherwise
+  afterEach(() => sessionStorage.removeItem('token'));
 
   function create(post: any, mode: 'share' | 'edit' = 'share') {
     TestBed.configureTestingModule({
@@ -125,6 +129,18 @@ describe('PostShareDialogComponent', () => {
     svc.setSaved('u1', true).subscribe();
     http.expectOne(r => r.url.endsWith('posts/u1/save') && r.method === 'POST').flush({ success: true });
     http.verify();
+  });
+
+  it('a signed-out visitor can copy and share outside, but Share to Feed asks to sign in and comes back', () => {
+    sessionStorage.removeItem('token');
+    const fixture = create(publicPost);
+    const c = fixture.componentInstance;
+    TestBed.inject(HttpTestingController).expectNone(() => true);      // no profile requests for a visitor
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    c.openComposer();
+    expect(c.step).toBe('menu');
+    expect(nav).toHaveBeenCalledWith(['/signin'], { queryParams: { returnUrl: '/p/' + publicPost.posts_uuid } });
+    expect(fixture.nativeElement.textContent).toContain('WhatsApp');
   });
 
   describe('Facebook', () => {

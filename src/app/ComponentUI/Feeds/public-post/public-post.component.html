@@ -34,7 +34,7 @@
         </h4>
 
         <div class="meta">
-          <a class="time" [routerLink]="['/posts', post.posts_uuid]" [attr.aria-label]="'Open this post, posted ' + (post.created_at | date:'medium')">
+          <a class="time" [routerLink]="['/p', post.posts_uuid]" [attr.aria-label]="'Open this post, posted ' + (post.created_at | date:'medium')">
             <small>{{ post.created_at | date:'short' }}</small>
           </a>
           <span class="privacy" [ngClass]="'p' + privacyOf(post.status).value" [matTooltip]="privacyOf(post.status).hint"
@@ -50,7 +50,7 @@
       </button>
 
       <mat-menu #menu="matMenu" xPosition="before">
-        <a mat-menu-item [routerLink]="['/posts', post.posts_uuid]"><mat-icon>open_in_new</mat-icon> Open post</a>
+        <a mat-menu-item [routerLink]="['/p', post.posts_uuid]"><mat-icon>open_in_new</mat-icon> Open post</a>
         <button mat-menu-item (click)="copyLink(post)"><mat-icon>link</mat-icon> Copy link</button>
         <button mat-menu-item (click)="toggleSave(post)" [disabled]="post.saveBusy">
           <mat-icon>{{ post.saved ? 'bookmark_remove' : 'bookmark_add' }}</mat-icon> {{ post.saved ? 'Unsave post' : 'Save post' }}
