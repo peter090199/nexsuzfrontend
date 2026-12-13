@@ -544,3 +544,7 @@ mat-card-subtitle { font-size: 0.8rem; color: var(--nexsuz-muted); text-align: c
 .skeleton-text { height: 18px; width: 70%; margin: 8px auto; }
 .skeleton-subtext { height: 14px; width: 50%; margin: 6px auto; }
 .skeleton-button { height: 32px; width: 60%; margin: 8px auto; border-radius: 16px; }
+
+/* People you may know: Load more under the cards */
+.pymk-more { display: flex; justify-content: center; margin: 14px 0 4px; }
+.pymk-more button { border-radius: 20px; min-width: 160px; }

@@ -57,9 +57,20 @@ export class ClientsService {
     return this.http.put(`${_url}acceptFollowRequest/${followerCode}`, {}, { headers });
   }
 
-  getPeopleyoumayknow(): Observable<any> {
+  /**
+   * People you may know, ranked by the server: 10 per page.
+   * Answer: { data, count (all suggestions), meta: { has_more, next_cursor } }; pass next_cursor for the next 10.
+   */
+  getPeopleyoumayknow(cursor: string | null = null): Observable<any> {
     const headers = this.createHeaders();
-    return this.http.get<any>(`${_url}getPeopleyoumayknow`, { headers });
+    const params = cursor ? new HttpParams().set('cursor', cursor) : undefined;
+    return this.http.get<any>(`${_url}getPeopleyoumayknow`, { headers, params });
+  }
+
+  /** "Remove suggestion": the server remembers it, so that person is not suggested again */
+  dismissSuggestion(code: string | number): Observable<any> {
+    const headers = this.createHeaders();
+    return this.http.post<any>(`${_url}people-you-may-know/${code}/dismiss`, {}, { headers });
   }
 
   getPeopleRecentActivity(): Observable<any> {

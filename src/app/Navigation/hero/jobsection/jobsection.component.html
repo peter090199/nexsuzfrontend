@@ -35,9 +35,9 @@
             <ng-container *ngIf="searchType === 'jobs'">
                 <mat-form-field appearance="outline" class="premium-search loc-search">
                     <mat-icon matPrefix>place</mat-icon>
-                    <input matInput placeholder="City or location" [(ngModel)]="locationText" (keyup.enter)="applyJobFilters()" aria-label="Location">
+                    <input matInput placeholder="City or location" [(ngModel)]="locationText" (keyup.enter)="submitSearch()" aria-label="Location">
                 </mat-form-field>
-                <button type="button" class="find-btn" (click)="applyJobFilters()">Find jobs</button>
+                <button type="button" class="find-btn" (click)="submitSearch()">Find jobs</button>
             </ng-container>
         </div>
 
@@ -76,6 +76,30 @@
             </label>
             <button type="button" class="jf-clear" *ngIf="activeFilterCount" (click)="clearJobFilters()">Clear filters</button>
         </div>
+
+        <!-- RECENT SEARCHES (signed-in only, while the search box is empty) -->
+        <section class="recent-searches" *ngIf="showRecent" aria-label="Recent searches" data-testid="recent-searches">
+            <div class="rs-head">
+                <h2>Recent searches</h2>
+                <button type="button" class="jf-clear" *ngIf="recentSearches.length" (click)="clearRecent()" data-testid="recent-clear">Clear all</button>
+            </div>
+            <p class="rs-note" *ngIf="recentLoading && !recentSearches.length">Loading…</p>
+            <p class="rs-note" *ngIf="recentError">Couldn't load your recent searches. <button type="button" class="jf-clear" (click)="loadRecentSearches()">Try again</button></p>
+            <p class="rs-note" *ngIf="!recentLoading && !recentError && !recentSearches.length" data-testid="recent-empty">Your recent searches will appear here.</p>
+            <ul class="rs-list" *ngIf="recentSearches.length">
+                <li *ngFor="let r of recentSearches; trackBy: trackByRecent" class="rs-item">
+                    <button type="button" class="rs-run" (click)="repeatSearch(r)" [attr.aria-label]="'Search ' + categoryLabel(r.category) + ' for ' + r.keyword" data-testid="recent-item">
+                        <mat-icon>history</mat-icon>
+                        <span class="rs-kw" data-no-translate>{{ r.keyword }}</span>
+                        <span class="rs-cat">{{ categoryLabel(r.category) }}</span>
+                        <time [attr.datetime]="r.searched_at">{{ ago(r.searched_at) }}</time>
+                    </button>
+                    <button type="button" mat-icon-button class="rs-del" (click)="removeRecent(r, $event)" [attr.aria-label]="'Remove ' + r.keyword + ' from recent searches'" data-testid="recent-remove">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                </li>
+            </ul>
+        </section>
 
     </header>
 

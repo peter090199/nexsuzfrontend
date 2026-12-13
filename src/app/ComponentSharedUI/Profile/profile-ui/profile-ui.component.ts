@@ -124,7 +124,7 @@ export class ProfileUIComponent implements OnInit {
   people: any[] = [];
 
   private loadPeople(): void {
-    this.clientServices.getPeopleRecentActivity().subscribe({
+    this.clientServices.getPeopleyoumayknow().subscribe({
       next: (res: any) => {
         const list = Array.isArray(res?.data) ? res.data : [];
         this.people = list.filter((u: any) => String(u?.code) !== String(this.code) && String(u?.code) !== String(this.currentUserCode)).slice(0, 8);

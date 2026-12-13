@@ -220,7 +220,7 @@
             <div class="skeleton skeleton-text"></div>
             <div class="skeleton skeleton-text" style="width: 70%"></div>
           </div>
-          <app-private-post *ngIf="!isloading && profiles && !profiles.restricted" [ownerPhoto]="profiles?.photo_pic" [shareUrl]="profiles?.share_url"></app-private-post>
+          <app-profile-activity *ngIf="!isloading && profiles && !profiles.restricted" [code]="code" [isOwner]="isOwner" [ownerPhoto]="profiles?.photo_pic" [shareUrl]="profiles?.share_url"></app-profile-activity>
           <p class="about" *ngIf="profiles?.restricted">Posts are not available.</p>
         </section>
 

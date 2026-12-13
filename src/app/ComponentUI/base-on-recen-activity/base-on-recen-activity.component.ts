@@ -22,6 +22,29 @@ export class BaseOnRecenActivityComponent implements OnInit {
     this.peopleRecentActivity = (this.peopleRecentActivity || []).filter((p: any) => String(p.code) !== String(code));
   }
 
+  private dismissing = new Set<string>();
+
+  /** "Remove suggestion" (same as People you may know): the card goes once the server has remembered it */
+  dismiss(person: any): void {
+    const code = String(person?.code ?? '');
+    if (!code || this.dismissing.has(code)) { return; }
+    this.dismissing.add(code);
+    this.clientsService.dismissSuggestion(code).subscribe({
+      next: (res) => {
+        this.dismissing.delete(code);
+        if (res?.success) { this.removeBlocked(code); } else { this.alert.toastrError(res?.message || 'Could not remove this suggestion.'); }
+      },
+      error: (err) => {
+        this.dismissing.delete(code);
+        this.alert.toastrError(err?.error?.message || 'Could not remove this suggestion.');
+      }
+    });
+  }
+
+  isDismissing(person: any): boolean { return this.dismissing.has(String(person?.code)); }
+
+  trackByCode(_: number, person: any): string { return String(person?.code); }
+
   isLoading = false;
   skeletonRows: number[] = [];
 

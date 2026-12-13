@@ -45,6 +45,10 @@ export class PersonCardComponent {
   @Output() connect = new EventEmitter<void>();
   @Output() blocked = new EventEmitter<string | number>();
   @Output() open = new EventEmitter<void>();
+  /** small ✕ in the corner to remove a suggestion (People you may know); off everywhere else */
+  @Input() dismissible = false;
+  @Input() dismissing = false;
+  @Output() dismiss = new EventEmitter<void>();
 
   readonly fallback = 'assets/images/default.png';
   imgFailed = false;

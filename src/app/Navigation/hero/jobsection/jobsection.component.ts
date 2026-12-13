@@ -11,6 +11,9 @@ import { ImagesService } from 'src/app/services/images/images.service';
 import { SearchService } from 'src/app/services/search.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
 import { ProfileService } from 'src/app/services/Profile/profile.service';
+import { SearchHistoryService } from 'src/app/services/Search/search-history.service';
+
+export interface RecentSearch { id: number; keyword: string; category: string; searched_at: string }
 
 interface Job {
   job_id?: number;
@@ -118,10 +121,20 @@ export class JobsectionComponent implements OnInit, OnDestroy {
     private profile: ProfileService,
     private postings: JobPostingService,
     private publicJobs: PublicJobsService,
+    private searchHistory: SearchHistoryService,
   ) { }
+
+  // ---- recent searches (signed-in users only; stored by the API per account) ----
+  recentSearches: RecentSearch[] = [];
+  recentLoading = false;
+  recentError = false;
+  private recentLoaded = false;
+  private removing = new Set<number>();
+  private historySub = new Subscription();
 
   ngOnDestroy(): void {
     this.jobSearchSub?.unsubscribe();
+    this.historySub.unsubscribe();
   }
 
   ngOnInit(): void {
@@ -133,6 +146,7 @@ export class JobsectionComponent implements OnInit, OnDestroy {
     this.code = this.route.snapshot.paramMap.get('code') || window.location.href.split('/').pop() || '';
     this.getActiveJobsByCode();
     this.loadOwnJobs();
+    this.loadRecentSearches();
 
     // arrived from sign in via "People": open the people view straight away
     if (this.route.snapshot.queryParamMap.get('type') === 'people' && this.isLoggedIn) {
@@ -300,13 +314,96 @@ export class JobsectionComponent implements OnInit, OnDestroy {
   }
 
   onEnter(): void {
-    if (this.searchType === 'people') {
-      this.peoplePage = 1;
-      this.getActivePeopleByCode(this.searchText.trim(), 1);
-    } else {
-      this.getActiveJobsByCode(1);
-    }
+    this.submitSearch();
   }
+
+  /** a submitted search (Enter, Find jobs, or a recent search): run it, then add it to the recent searches */
+  async submitSearch(): Promise<void> {
+    const keyword = this.searchText.trim();
+    const category = this.searchType;
+    if (category === 'people') {
+      this.peoplePage = 1;
+      await this.getActivePeopleByCode(keyword, 1);
+    } else {
+      await this.getActiveJobsByCode(1);
+    }
+    // only if the person did not change the search meanwhile
+    if (keyword && this.searchText.trim() === keyword && this.searchType === category) { this.recordSearch(keyword, category); }
+  }
+
+  loadRecentSearches(): void {
+    if (!this.isLoggedIn || this.recentLoading) { return; }
+    this.recentLoading = true;
+    this.recentError = false;
+    this.historySub.add(this.searchHistory.getRecentSearches(10).subscribe({
+      next: (res: any) => { this.recentSearches = res?.data || []; this.recentLoaded = true; this.recentLoading = false; },
+      error: () => { this.recentError = true; this.recentLoading = false; },
+    }));
+  }
+
+  private recordSearch(keyword: string, category: string): void {
+    if (!this.isLoggedIn) { return; }
+    // the answer is the new latest-10 list: no second request
+    this.historySub.add(this.searchHistory.recordSearch(keyword, category).subscribe({
+      next: (res: any) => { if (Array.isArray(res?.data)) { this.recentSearches = res.data; this.recentLoaded = true; this.recentError = false; } },
+      error: () => { /* the search itself worked; history is best effort */ },
+    }));
+  }
+
+  /** shown under the search box while nothing is typed */
+  get showRecent(): boolean {
+    return this.isLoggedIn && !this.searchText.trim() && (this.recentLoaded || this.recentLoading || this.recentError);
+  }
+
+  repeatSearch(item: RecentSearch): void {
+    const type: SearchType = item.category === 'people' ? 'people' : 'jobs';
+    if (type !== this.searchType) {
+      this.searchType = type;
+      this.searchPlaceholder = type === 'people' ? 'Search people, names, skills...' : 'Job title, keyword or company';
+    }
+    this.searchText = item.keyword;
+    this.submitSearch();
+  }
+
+  removeRecent(item: RecentSearch, ev?: Event): void {
+    ev?.stopPropagation();
+    if (this.removing.has(item.id)) { return; }
+    this.removing.add(item.id);
+    const before = this.recentSearches;
+    this.recentSearches = before.filter(r => r.id !== item.id);
+    this.historySub.add(this.searchHistory.removeRecentSearch(item.id).subscribe({
+      next: () => this.removing.delete(item.id),
+      error: (err: any) => {
+        this.removing.delete(item.id);
+        if (err?.status !== 404) { this.recentSearches = before; this.alert.toastrError('Could not remove this search.'); }
+      },
+    }));
+  }
+
+  clearRecent(): void {
+    if (!this.recentSearches.length) { return; }
+    this.alert.popupWarning('', 'Clear all your recent searches?').then((res: any) => {
+      if (!res?.value) { return; }
+      this.historySub.add(this.searchHistory.clearRecentSearches().subscribe({
+        next: () => { this.recentSearches = []; },
+        error: () => this.alert.toastrError('Could not clear your recent searches.'),
+      }));
+    });
+  }
+
+  categoryLabel(c: string): string {
+    return ({ people: 'People', jobs: 'Jobs', companies: 'Companies', posts: 'Posts', skills: 'Skills' } as any)[c] || 'Search';
+  }
+
+  ago(iso: string): string {
+    const s = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+    if (s < 60) { return 'Just now'; }
+    const m = Math.floor(s / 60); if (m < 60) { return m + ' min ago'; }
+    const h = Math.floor(m / 60); if (h < 24) { return h + ' h ago'; }
+    const d = Math.floor(h / 24); return d < 7 ? d + ' d ago' : new Date(iso).toLocaleDateString();
+  }
+
+  trackByRecent(_: number, r: RecentSearch): number { return r.id; }
 
   clearSearch(): void {
     this.searchText = '';

@@ -50,6 +50,15 @@ getCompanyPeople(code: any, search = '', page = 1, perPage = 10): Observable<any
   );
 }
 
+/** Profile > Activity: the member's own actions, filtered, searched and paged by the server */
+getProfileActivity(code: any, type = 'all', search = '', cursor: string | null = null): Observable<any> {
+  const headers = this.createHeaders();
+  let params = new HttpParams().set('type', type);
+  if (search) { params = params.set('search', search); }
+  if (cursor) { params = params.set('cursor', cursor); }
+  return this.http.get(`${_url}profile/${code}/activity`, { headers, params });
+}
+
 getCompanyProfile(code: any): Observable<any> {
   const headers = this.createHeaders();
   return this.http.get(`${_url}company/profile/${code}`, { headers }).pipe(

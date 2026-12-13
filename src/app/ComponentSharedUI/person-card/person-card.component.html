@@ -9,6 +9,11 @@
 <ng-template #card>
   <mat-card class="pc">
 
+    <button mat-icon-button type="button" class="pc-dismiss" *ngIf="dismissible" [disabled]="dismissing"
+      (click)="dismiss.emit()" [attr.aria-label]="'Remove ' + name + ' from suggestions'" title="Remove suggestion">
+      <mat-icon>close</mat-icon>
+    </button>
+
     <!-- cover photo (the gradient behind it is the fallback) -->
     <img class="pc-cover" *ngIf="cover && !coverFailed" [src]="cover" alt="" loading="lazy" (error)="coverFailed = true" />
 

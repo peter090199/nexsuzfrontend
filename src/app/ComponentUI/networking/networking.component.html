@@ -32,11 +32,7 @@
 
   <!-- CENTER -->
   <main class="mynet-main">
-    <div *ngIf="isLoading" class="spinner-wrapper">
-      <app-nx-loader text="Loading your network…"></app-nx-loader>
-    </div>
-
-    <div class="panel" *ngIf="!isLoading">
+    <div class="panel">
       <h2 class="panel-title">
         <span>Invitations <span class="count-pill" *ngIf="peopleInvites?.length">{{ peopleInvites.length }}</span></span>
       </h2>
@@ -45,14 +41,14 @@
       </div>
     </div>
 
-    <div class="panel" *ngIf="!isLoading">
+    <div class="panel">
       <h2 class="panel-title">People you may know</h2>
       <div class="list-wrapper">
-        <app-user-and-recruiter></app-user-and-recruiter>
+        <app-user-and-recruiter (countChange)="cnt = $event"></app-user-and-recruiter>
       </div>
     </div>
 
-    <div class="panel" *ngIf="!isLoading">
+    <div class="panel">
       <h2 class="panel-title">Based on recent activity</h2>
       <div class="list-wrapper">
         <app-base-on-recen-activity></app-base-on-recen-activity>

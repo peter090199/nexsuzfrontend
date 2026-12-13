@@ -92,6 +92,9 @@ export const routes: Routes = [
   // /#jobs-section ("Find jobs" on public job pages). The landing page below already answers the empty path.
   // { path: 'homepage', component: UserhomepageComponent },
   { path: '', component: LandingComponent, pathMatch: 'full' },
+  // old home address: logout, expired sessions and the 404 page still send people here, so it opens the landing page
+  // (with its Earth intro) instead of "page not found"
+  { path: 'homepage', redirectTo: '', pathMatch: 'full' },
   { path: 'signup', component: SignUpUIComponent },
   // same sign-up page; ?role=individual|company picks the account type, ?redirect=/path comes back after sign-in
   { path: 'register', component: SignUpUIComponent },

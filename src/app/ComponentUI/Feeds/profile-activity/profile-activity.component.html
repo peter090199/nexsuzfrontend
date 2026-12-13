@@ -1,0 +1,49 @@
+<div class="pa-tools">
+  <div class="pa-search">
+    <mat-icon>search</mat-icon>
+    <input type="search" [formControl]="search" placeholder="Search activity" aria-label="Search activity" data-testid="activity-search" />
+    <button type="button" class="pa-clear" *ngIf="term" (click)="clear()" aria-label="Clear search"><mat-icon>close</mat-icon></button>
+  </div>
+  <div class="pills" role="tablist">
+    <button type="button" role="tab" class="pill" *ngFor="let f of visibleFilters" [class.on]="filter === f.key"
+      [attr.aria-selected]="filter === f.key" (click)="setFilter(f.key)">{{ f.label }}</button>
+  </div>
+</div>
+
+<!-- Posts, no search: the existing post feed, unchanged -->
+<app-private-post *ngIf="feedMode" [ownerPhoto]="ownerPhoto" [shareUrl]="shareUrl"></app-private-post>
+
+<ng-container *ngIf="!feedMode">
+  <mat-progress-bar *ngIf="loading" mode="indeterminate" color="primary"></mat-progress-bar>
+
+  <p class="about" *ngIf="restricted">Activity is not available.</p>
+  <p class="about" *ngIf="error">Couldn't load activity. <button mat-button color="primary" (click)="reload()">Try again</button></p>
+  <p class="about" *ngIf="!loading && !error && !restricted && !items.length" data-testid="activity-empty">
+    {{ term ? 'No activity matches "' + term + '".' : 'No activity to show yet.' }}
+  </p>
+
+  <ul class="activity-list" *ngIf="items.length">
+    <li *ngFor="let item of items; trackBy: trackById" class="activity-item" [class.clickable]="item.post_uuid || item.person"
+      (click)="open(item)" (keydown.enter)="open(item)" tabindex="0" data-testid="activity-item">
+      <span class="act-av">
+        <img [src]="item.actor?.photo_pic || ownerPhoto || 'assets/images/default.png'" nxFallback alt="" />
+        <mat-icon class="act-badge">{{ icon(item) }}</mat-icon>
+      </span>
+      <span class="act-text">
+        <span><strong data-no-translate>{{ item.actor?.fullname }}</strong> {{ item.text }}</span>
+        <span class="act-excerpt" *ngIf="item.excerpt" data-no-translate>"{{ item.excerpt }}"<ng-container *ngIf="item.extra"> · {{ item.extra }}</ng-container></span>
+        <time>{{ ago(item.at) }}</time>
+        <span class="act-links">
+          <button type="button" mat-button color="primary" *ngIf="item.post_uuid" (click)="$event.stopPropagation(); viewPost(item)">View post</button>
+          <button type="button" mat-button color="primary" *ngIf="item.person" (click)="viewProfile(item.person, $event)" data-testid="activity-view-profile">
+            View {{ item.person.fullname }}
+          </button>
+        </span>
+      </span>
+    </li>
+  </ul>
+
+  <div class="pa-more" *ngIf="nextCursor && !loading">
+    <button mat-stroked-button color="primary" (click)="loadMore()" [disabled]="loadingMore">{{ loadingMore ? 'Loading…' : 'Show more activity' }}</button>
+  </div>
+</ng-container>

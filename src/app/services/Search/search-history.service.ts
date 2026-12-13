@@ -48,6 +48,23 @@ export class SearchHistoryService {
   }
 
 
+  // ---- search page: recent searched keywords (the server always uses the signed-in user) ----
+  getRecentSearches(limit = 10): Observable<any> {
+    return this.http.get(`${_url}recent-searches`, { headers: this.createHeaders(), params: new HttpParams().set('limit', String(limit)) });
+  }
+
+  recordSearch(keyword: string, category: string): Observable<any> {
+    return this.http.post(`${_url}recent-searches`, { keyword, category }, { headers: this.createHeaders() });
+  }
+
+  removeRecentSearch(id: number): Observable<any> {
+    return this.http.delete(`${_url}recent-searches/${id}`, { headers: this.createHeaders() });
+  }
+
+  clearRecentSearches(): Observable<any> {
+    return this.http.delete(`${_url}recent-searches`, { headers: this.createHeaders() });
+  }
+
   private handleError<T>(operation = 'operation', result?: T) {
     return (error: any): Observable<T> => {
       console.error(error); // Log the error for debugging

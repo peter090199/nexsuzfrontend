@@ -135,6 +135,7 @@ import { TopheaderComponent } from './Users/userhomepage/topheader/topheader.com
 import { ReactionPostComponent } from './ComponentSharedUI/ReactionEmoji/reaction-post/reaction-post.component';
 import { MatTabsModule } from '@angular/material/tabs';
 import { PrivatePostComponent } from './ComponentUI/Feeds/private-post/private-post.component';
+import { ProfileActivityComponent } from './ComponentUI/Feeds/profile-activity/profile-activity.component';
 import { CommentModalUIComponent } from './ComponentUI/Modal/comment-modal-ui/comment-modal-ui.component';
 import { SaveJobsComponent } from './ComponentUI/jobs/save-jobs/save-jobs.component';
 import { ImagesAndVideosComponent } from './ComponentUI/Client/images-and-videos/images-and-videos.component';
@@ -359,6 +360,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     TopheaderComponent,
     ReactionPostComponent,
     PrivatePostComponent,
+    ProfileActivityComponent,
     CommentModalUIComponent,
     SaveJobsComponent,
     ImagesAndVideosComponent,

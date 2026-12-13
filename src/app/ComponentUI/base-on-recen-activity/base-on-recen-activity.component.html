@@ -1,20 +1,18 @@
 <section class="section">
 
-  <!-- loading -->
-  <div class="pc-grid" *ngIf="isLoading; else recentActivityList">
-    <app-person-card *ngFor="let _ of skeletonRows" [skeleton]="true"></app-person-card>
-  </div>
+  <!-- no placeholder cards while loading: the list appears when it arrives -->
+  <ng-container *ngIf="isLoading; else recentActivityList"></ng-container>
 
   <ng-template #recentActivityList>
-    <p class="no-data" *ngIf="peopleRecentActivity.length === 0">No data found</p>
+    <p class="no-data" *ngIf="peopleRecentActivity.length === 0">Profiles you open will appear here.</p>
 
     <div class="pc-grid">
-      <app-person-card *ngFor="let person of peopleRecentActivity"
+      <app-person-card *ngFor="let person of peopleRecentActivity; trackBy: trackByCode"
         [name]="person.fullname"
         [photo]="person.photo_pic"
         [cover]="person.coverphoto"
         [profession]="person.profession"
-        [label]="'Based on your recent ' + person.source"
+        [label]="'You viewed this profile recently'"
         [online]="person.is_online == 1"
         [status]="person.follow_status"
         [showActions]="currentUserCode != person.code"
@@ -26,6 +24,9 @@
         (connect)="feature.can('NETWORK_FEED')
           ? AddConnect(person.code, person.fullname, person.follow_status, person.id)
           : sharedRoutines.openUpgradeModal()"
+        [dismissible]="currentUserCode != person.code"
+        [dismissing]="isDismissing(person)"
+        (dismiss)="dismiss(person)"
         (blocked)="removeBlocked(person.code)">
       </app-person-card>
     </div>

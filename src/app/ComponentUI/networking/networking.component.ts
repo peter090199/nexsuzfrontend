@@ -111,8 +111,7 @@ recruiters = [
   /** ✅ Load data depending on tab */
   private loadTabData(index: number): void {
     if (index === 0) {
-      this.getPeopleyoumayknow();
-      this.getPeopleRecentActivity();
+      // only the invitation count for the left menu: the panels load their own lists (no second copy, no page loader)
       this.getPendingFollowRequests();
     } else if (index === 1) {
       // Future tab

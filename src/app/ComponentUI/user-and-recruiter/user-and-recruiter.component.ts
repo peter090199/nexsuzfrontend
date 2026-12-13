@@ -169,7 +169,7 @@
 
 
 
-import { Component, OnInit } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output } from '@angular/core';
 import { AuthService } from 'src/app/services/auth.service';
 import { SharedRoutinesService } from 'src/app/services/Function/shared-routines.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
@@ -189,10 +189,16 @@ export function normaliseFollowStatus(s: any): 'not_following' | 'pending' | 'co
 })
 export class UserAndRecruiterComponent implements OnInit {
 
-  isLoading = false;
-  hasMoreData = true;
+  /** total suggestions, for the "People you may know" count on the My Network page */
+  @Output() countChange = new EventEmitter<number>();
 
-  skeletonRows: number[] = [];
+  isLoading = false;        // first page on its way (no placeholder cards: the list simply appears)
+  isLoadingMore = false;
+  loaded = false;           // "No data found" only after the answer, never while loading
+  loadError = false;
+  hasMoreData = false;
+  private nextCursor: string | null = null;
+  private dismissing = new Set<string>();
 
   people: any[] = [];
   peopleRecentActivity: any[] = [];
@@ -200,8 +206,10 @@ export class UserAndRecruiterComponent implements OnInit {
 
   /** after blocking someone, take them out of the lists on this screen at once */
   removeBlocked(code: any): void {
+    const before = this.people.length;
     this.people = (this.people || []).filter((p: any) => String(p.code) !== String(code));
     this.peopleRecentActivity = (this.peopleRecentActivity || []).filter((p: any) => String(p.code) !== String(code));
+    if (this.people.length < before) { this.setCount(this.cnt - 1); }
   }
 
   currentUserCode = '';
@@ -221,90 +229,94 @@ export class UserAndRecruiterComponent implements OnInit {
   ngOnInit(): void {
     this.currentUserCode = this.authService.getAuthCode();
     this.role = sessionStorage.getItem('role') || 'user';
-    this.loadTabData(0);
+    // only the suggestions: "Based on recent activity" has its own panel and loads its own list
+    this.getPeopleyoumayknow();
   }
 
-  loadTabData(index: number): void {
-    switch (index) {
-      case 0:
-        this.getPeopleyoumayknow();
-        this.getPeopleRecentActivity();
-        break;
-
-      default:
-        this.getPeopleRecentActivity();
-        break;
-    }
+  private setCount(n: number): void {
+    this.cnt = Math.max(0, n);
+    this.countChange.emit(this.cnt);
   }
 
+  private toCard(person: any): any {
+    return { ...person, follow_status: normaliseFollowStatus(person.follow_status), follow_id: person.follow_id || null, role_code: person.role_code };
+  }
+
+  /** first 10, ranked by the server */
   getPeopleyoumayknow(): void {
+    if (this.isLoading) { return; }
+    this.isLoading = true;
+    this.loadError = false;
     this.clientsService.getPeopleyoumayknow().subscribe({
       next: (res) => {
-        this.people = (res.data || []).map((person: any) => ({
-          ...person,
-          follow_status: normaliseFollowStatus(person.follow_status),
-          follow_id: person.follow_id || null,
-          role_code: person.role_code
-        }));
-
-        this.cnt = res.count || 0;
+        this.people = this.unique((res?.data || []).map((p: any) => this.toCard(p)));
+        this.nextCursor = res?.meta?.next_cursor || null;
+        this.hasMoreData = !!res?.meta?.has_more && !!this.nextCursor;
+        this.setCount(res?.count ?? this.people.length);
+        this.isLoading = false;
+        this.loaded = true;
       },
-
       error: (err) => {
         console.error(err);
+        this.isLoading = false;
+        this.loaded = true;
+        this.loadError = true;
         this.alert.toastrError('❌ Failed to load suggestions.');
       }
     });
   }
 
-  getPeopleRecentActivity(): void {
-
-    if (this.isLoading || !this.hasMoreData) return;
-
-    this.isLoading = true;
-
-    this.skeletonRows = Array.from(
-      { length: this.limit },
-      (_, i) => i
-    );
-
-    this.clientsService.getPeopleRecentActivity().subscribe({
-
+  /** Load more: the next 10 after the last card; the cards already shown stay as they are */
+  loadMore(): void {
+    if (this.isLoading || this.isLoadingMore || !this.hasMoreData || !this.nextCursor) { return; }
+    this.isLoadingMore = true;
+    this.clientsService.getPeopleyoumayknow(this.nextCursor).subscribe({
       next: (res) => {
-
-        const newData = (res.data || []).map((person: any) => ({
-          ...person,
-          follow_status: normaliseFollowStatus(person.follow_status),
-          follow_id: person.follow_id || null,
-          role_code: person.role_code
-        }));
-
-        this.peopleRecentActivity = [
-          ...this.peopleRecentActivity,
-          ...newData
-        ];
-
-        this.page++;
-
-        this.hasMoreData = newData.length >= this.limit;
-
-        this.isLoading = false;
-        this.skeletonRows = [];
+        this.people = this.unique([...this.people, ...(res?.data || []).map((p: any) => this.toCard(p))]);
+        this.nextCursor = res?.meta?.next_cursor || null;
+        this.hasMoreData = !!res?.meta?.has_more && !!this.nextCursor;
+        if (res?.count != null) { this.setCount(res.count); }
+        this.isLoadingMore = false;
       },
-
       error: (err) => {
-
         console.error(err);
-
-        this.alert.toastrError(
-          '❌ Failed to load recent activity.'
-        );
-
-        this.isLoading = false;
-        this.skeletonRows = [];
+        this.isLoadingMore = false;
+        this.alert.toastrError('❌ Failed to load more suggestions.');
       }
-
     });
+  }
+
+  /** "Remove suggestion": the card goes only once the server has remembered it */
+  dismiss(person: any): void {
+    const code = String(person?.code ?? '');
+    if (!code || this.dismissing.has(code) || code === String(this.currentUserCode)) { return; }
+    this.dismissing.add(code);
+    this.clientsService.dismissSuggestion(code).subscribe({
+      next: (res) => {
+        this.dismissing.delete(code);
+        if (res?.success) {
+          this.people = this.people.filter(p => String(p.code) !== code);
+          this.setCount(this.cnt - 1);
+          if (!this.people.length && this.hasMoreData) { this.loadMore(); }
+        } else {
+          this.alert.toastrError(res?.message || 'Could not remove this suggestion.');
+        }
+      },
+      error: (err) => {
+        this.dismissing.delete(code);
+        this.alert.toastrError(err?.error?.message || 'Could not remove this suggestion.');
+      }
+    });
+  }
+
+  isDismissing(person: any): boolean { return this.dismissing.has(String(person?.code)); }
+
+  trackByCode(_: number, person: any): string { return String(person?.code); }
+
+  /** never the same person twice */
+  private unique(list: any[]): any[] {
+    const seen = new Set<string>();
+    return list.filter(p => { const k = String(p.code); if (seen.has(k)) { return false; } seen.add(k); return true; });
   }
 
   AddConnect(
@@ -376,7 +388,7 @@ export class UserAndRecruiterComponent implements OnInit {
               this.peopleRecentActivity =
                 this.peopleRecentActivity.map(person => {
 
-                  if (person.code === code) {
+                  if (String(person.code) === String(code)) {
 
                     return {
                       ...person,
@@ -391,7 +403,7 @@ export class UserAndRecruiterComponent implements OnInit {
               this.people =
                 this.people.map(person => {
 
-                  if (person.code === code) {
+                  if (String(person.code) === String(code)) {
 
                     return {
                       ...person,
@@ -426,26 +438,6 @@ export class UserAndRecruiterComponent implements OnInit {
       });
   }
 
-  onScroll(event: any): void {
-
-    const {
-      scrollTop,
-      scrollHeight,
-      clientHeight
-    } = event.target;
-
-    const reachedBottom =
-      scrollTop + clientHeight >= scrollHeight - 100;
-
-    if (
-      reachedBottom &&
-      !this.isLoading &&
-      this.hasMoreData
-    ) {
-
-      this.getPeopleRecentActivity();
-    }
-  }
 
   getProfileRoute(code: string): any[] {
     return [

@@ -105,33 +105,37 @@ person.follow_status === 'connect_back' ? 'Connect Back' : ''
 
 </section> -->
 
-<section class="section" (scroll)="onScroll($event)">
+<section class="section">
 
-    <!-- loading -->
-    <div class="pc-grid" *ngIf="isLoading; else profileList">
-        <app-person-card *ngFor="let item of skeletonRows" [skeleton]="true"></app-person-card>
+    <!-- no placeholder cards: the 10 suggestions appear as soon as they arrive -->
+    <p class="no-data" *ngIf="loaded && !people.length">{{ loadError ? 'Suggestions could not be loaded.' : 'No data found' }}</p>
+
+    <div class="pc-grid" *ngIf="people.length">
+        <app-person-card *ngFor="let person of people; trackBy: trackByCode"
+            [name]="person.fullname"
+            [photo]="person.photo_pic"
+            [cover]="person.coverphoto"
+            [profession]="person.profession || person.designation"
+            [location]="person.location"
+            [label]="person.reason || 'Suggested for you'"
+            [online]="person.is_online == 1"
+            [status]="person.follow_status"
+            [showActions]="currentUserCode != person.code"
+            [code]="person.code"
+            [roleCode]="person.role_code"
+            [link]="sharedRoutines.getProfileRoute(person.code)"
+            [dismissible]="currentUserCode != person.code"
+            [dismissing]="isDismissing(person)"
+            (dismiss)="dismiss(person)"
+            (connect)="AddConnect(person.code, person.fullname, person.follow_status, person.id)"
+            (blocked)="removeBlocked(person.code)">
+        </app-person-card>
     </div>
 
-    <ng-template #profileList>
-        <p class="no-data" *ngIf="!people.length">No data found</p>
-
-        <div class="pc-grid">
-            <app-person-card *ngFor="let person of people"
-                [name]="person.fullname"
-                [photo]="person.photo_pic"
-                [cover]="person.coverphoto"
-                [profession]="person.profession"
-                [label]="person.source === 'suggested' ? 'Based on your profile' : 'Suggested for you'"
-                [online]="person.is_online == 1"
-                [status]="person.follow_status"
-                [showActions]="currentUserCode != person.code"
-                [code]="person.code"
-                [roleCode]="person.role_code"
-                [link]="sharedRoutines.getProfileRoute(person.code)"
-                (connect)="AddConnect(person.code, person.fullname, person.follow_status, person.id)"
-                (blocked)="removeBlocked(person.code)">
-            </app-person-card>
-        </div>
-    </ng-template>
+    <div class="pymk-more" *ngIf="hasMoreData && people.length">
+        <button mat-stroked-button color="primary" type="button" (click)="loadMore()" [disabled]="isLoadingMore">
+            {{ isLoadingMore ? 'Loading…' : 'Load more' }}
+        </button>
+    </div>
 
 </section>

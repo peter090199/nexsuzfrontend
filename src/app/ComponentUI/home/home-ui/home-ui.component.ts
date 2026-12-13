@@ -516,7 +516,7 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
     const calls: any = {
       profile: this.profile.getProfileByUserOnly(),
       cv: this.photo.getDataCV(),
-      people: this.clientsService.getPeopleRecentActivity(),
+      people: this.clientsService.getPeopleyoumayknow(),   // "People you may know": first 10 ranked suggestions
       posts: this.postDataservices.getDataPostAddFollow(),
       profileCode: this.authService.getProfilecode()
     };
@@ -1353,7 +1353,7 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
 
     this.currentUserCode = this.authService.getAuthCode();
 
-    this.clientsService.getPeopleRecentActivity().subscribe({
+    this.clientsService.getPeopleyoumayknow().subscribe({
       next: (res) => {
         this.users = res.data;
         this.isLoading = false;
@@ -1367,7 +1367,7 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   loadClients(): void {
-    this.clientsService.getPeopleRecentActivity().subscribe({
+    this.clientsService.getPeopleyoumayknow().subscribe({
       next: (res) => {
         this.users = res.data;
         this.isLoading = false;

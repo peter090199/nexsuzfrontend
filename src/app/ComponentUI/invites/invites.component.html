@@ -1,9 +1,7 @@
 <section class="section">
 
-    <!-- loading -->
-    <div class="pc-grid" *ngIf="isLoading && !peopleInvites.length; else invitesTemplate">
-        <app-person-card *ngFor="let _ of skeletonRows" [skeleton]="true"></app-person-card>
-    </div>
+    <!-- no placeholder cards while loading: the invitations appear when they arrive -->
+    <ng-container *ngIf="isLoading && !peopleInvites.length; else invitesTemplate"></ng-container>
 
     <ng-template #invitesTemplate>
         <p class="no-data" *ngIf="!peopleInvites || peopleInvites.length === 0">No data found</p>

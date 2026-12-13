@@ -88,3 +88,14 @@
   .pc:has(> .pc-cover)::before { height: 50px; }
   .pc > .pc-cover ~ .pc-avatar { margin-top: 16px; }
 }
+
+/* "Remove suggestion" (People you may know only): over the cover, top right */
+.pc-dismiss { position: absolute !important; top: 6px; right: 6px; z-index: 2 !important; width: 32px; height: 32px; line-height: 32px;
+  background: rgba(255, 255, 255, .85); color: #44546a; }
+.pc-dismiss .mat-icon { font-size: 18px; width: 18px; height: 18px; line-height: 18px; }
+.pc-dismiss:hover { background: #fff; color: #0a66c2; }
+.pc-dismiss:focus-visible { outline: 2px solid #0a66c2; outline-offset: 2px; }
+
+/* Connect: a normal full-width Angular Material button (default 4px corners, regular weight and height) */
+.pc-actions .pc-btn { width: 100%; max-width: 100%; border-radius: 4px; padding: 0 12px; height: 36px; line-height: 36px; font-weight: 500; font-size: 14px; }
+.pc-actions .pc-btn span { overflow: hidden; text-overflow: ellipsis; }
