@@ -1,83 +1,106 @@
-<app-sub-page-header title="Plan Feature Assignment" subtitle="Choose which features each plan includes and set numeric limits.">
+<app-sub-page-header title="Plan Feature Assignment" subtitle="Choose what each plan includes. Job seeker and recruiter plans are set up separately.">
     <button mat-stroked-button (click)="cancel()" [disabled]="!dirty || saving"><mat-icon>undo</mat-icon> Cancel</button>
     <button mat-flat-button color="primary" (click)="save()" [disabled]="!dirty || saving"><mat-icon>save</mat-icon> {{ saving ? 'Saving…' : 'Save changes' }}</button>
 </app-sub-page-header>
 
-<mat-progress-bar *ngIf="loading || saving" mode="indeterminate"></mat-progress-bar>
 <div class="state error" *ngIf="error" role="alert">
     <mat-icon>error_outline</mat-icon> {{ error }}
     <button mat-button (click)="loadPlan()">Retry</button>
 </div>
 
-<div class="panel">
-    <div class="toolbar">
-        <mat-form-field appearance="outline" class="small plan-select">
-            <mat-label>Plan</mat-label>
-            <mat-select [value]="planId" (selectionChange)="onSelect($event.value, sel)" #sel>
-                <mat-option *ngFor="let p of plans" [value]="p.planId">{{ p.plan_name }}{{ p.recordStatus === 'active' ? '' : ' (inactive)' }}</mat-option>
-            </mat-select>
-        </mat-form-field>
-        <mat-form-field appearance="outline" floatLabel="never">
-            <mat-icon matPrefix>search</mat-icon>
-            <input matInput [(ngModel)]="search" placeholder="Search features">
-            <button mat-icon-button matSuffix *ngIf="search" (click)="search = ''" aria-label="Clear search"><mat-icon>close</mat-icon></button>
-        </mat-form-field>
-        <span class="spacer"></span>
-        <span class="pill info">{{ enabledDraft }} of {{ features.length }} enabled</span>
-        <span class="pill warn" *ngIf="dirty">Unsaved changes</span>
-        <button mat-button (click)="enableAll(true)">Enable all</button>
-        <button mat-button (click)="enableAll(false)">Disable all</button>
-    </div>
-    <p class="hint">Higher plans also inherit the features of lower plans, so a feature enabled on Free is available on every plan above it.</p>
+<mat-tab-group #tabs [selectedIndex]="tabIndex" (selectedIndexChange)="onTab($event, tabs)" animationDuration="0ms" class="pfa-tabs">
+    <mat-tab *ngFor="let a of audiences">
+        <ng-template mat-tab-label>
+            <mat-icon class="tab-ic">{{ a.icon }}</mat-icon>
+            <span>{{ a.label }}</span>
+            <span class="tab-count">{{ plansFor(a.value).length }}</span>
+        </ng-template>
+    </mat-tab>
+</mat-tab-group>
 
-    <div class="table-wrap">
-        <table class="sub-table">
-            <thead>
-                <tr><th>Feature</th><th>Category</th><th>Enabled</th><th>Limit</th><th>Unlimited</th></tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let f of visible" [class.off]="!f.active">
-                    <td data-label="Feature">
-                        <strong>{{ f.name }}</strong> <code>{{ f.key }}</code>
-                        <span class="pill muted tiny" *ngIf="!f.active">Feature disabled</span>
-                    </td>
-                    <td data-label="Category"><span class="pill info">{{ f.category }}</span></td>
-                    <td data-label="Enabled">
-                        <mat-slide-toggle [checked]="row(f).enabled" [disabled]="!f.active" (change)="setEnabled(f, $event.checked)"
-                            [attr.aria-label]="'Enable ' + f.name"></mat-slide-toggle>
-                    </td>
-                    <td data-label="Limit">
-                        <input class="limit" type="number" min="0" placeholder="—"
-                            [disabled]="f.value_type !== 'limit' || !row(f).enabled || row(f).unlimited"
-                            [value]="row(f).unlimited ? '' : (row(f).limit ?? '')" (input)="setLimit(f, $any($event.target).value)"
-                            [attr.aria-label]="'Limit for ' + f.name">
-                    </td>
-                    <td data-label="Unlimited">
-                        <mat-checkbox [checked]="row(f).unlimited" [disabled]="f.value_type !== 'limit' || !row(f).enabled"
-                            (change)="setUnlimited(f, $event.checked)" [attr.aria-label]="'Unlimited ' + f.name"></mat-checkbox>
-                    </td>
-                </tr>
-                <tr *ngIf="!loading && !visible.length"><td class="empty" colspan="5">No features match your search.</td></tr>
-            </tbody>
-        </table>
-    </div>
-</div>
+<mat-card class="pfa-card">
+    <mat-progress-bar *ngIf="loading || saving" mode="indeterminate"></mat-progress-bar>
 
-<div class="panel">
-    <div class="panel-head"><h2>Overview — all plans</h2></div>
-    <div class="table-wrap">
-        <table class="sub-table overview">
-            <thead>
-                <tr><th>Feature</th><th *ngFor="let p of plans" class="c">{{ p.plan_name }}</th></tr>
-            </thead>
+    <!-- 1. pick a plan -->
+    <div class="pfa-section">
+        <div class="pfa-step"><span class="num">1</span> Choose a {{ audience === 'DEF-CLIENT' ? 'recruiter' : 'job seeker' }} plan</div>
+        <mat-button-toggle-group #group class="plan-toggles" [value]="planId" (change)="onSelect($event.value, group)"
+            [attr.aria-label]="audiences[tabIndex].label" *ngIf="audiencePlans.length; else noPlans">
+            <mat-button-toggle *ngFor="let p of audiencePlans" [value]="p.planId">
+                <span class="pt-name">{{ p.plan_name }}</span>
+                <span class="pt-meta">{{ p.price ? ('₱' + (p.price | number:'1.0-2')) : 'Free' }}{{ p.recordStatus === 'active' ? '' : ' · inactive' }}</span>
+            </mat-button-toggle>
+        </mat-button-toggle-group>
+        <ng-template #noPlans>
+            <p class="mat-body muted">No {{ audience === 'DEF-CLIENT' ? 'recruiter' : 'job seeker' }} plans yet. Create one in Subscription Plans.</p>
+        </ng-template>
+    </div>
+
+    <!-- 2. switch features on / set limits -->
+    <ng-container *ngIf="plan">
+        <mat-divider></mat-divider>
+        <div class="pfa-section">
+            <div class="pfa-step"><span class="num">2</span> Features in <strong>{{ plan.plan_name }}</strong>
+                <span class="step-meta">{{ enabledDraft }} of {{ features.length }} on<ng-container *ngIf="dirty"> · <span class="unsaved">unsaved changes</span></ng-container></span>
+            </div>
+            <div class="pfa-tools">
+                <mat-form-field appearance="outline" class="search">
+                    <mat-label>Search features</mat-label>
+                    <mat-icon matPrefix>search</mat-icon>
+                    <input matInput [(ngModel)]="search">
+                    <button mat-icon-button matSuffix *ngIf="search" (click)="search = ''" aria-label="Clear search"><mat-icon>close</mat-icon></button>
+                </mat-form-field>
+                <button mat-stroked-button (click)="enableAll(true)"><mat-icon>done_all</mat-icon> All on</button>
+                <button mat-stroked-button (click)="enableAll(false)"><mat-icon>remove_done</mat-icon> All off</button>
+            </div>
+            <p class="mat-caption muted hint">Higher plans also get the features of lower plans of the same type.</p>
+
+            <mat-list class="feat-list">
+                <mat-list-item *ngFor="let f of visible" class="feat" [class.off]="!f.active">
+                    <div class="feat-row">
+                        <div class="feat-name">
+                            <strong>{{ f.name }}</strong>
+                            <span class="mat-caption muted">{{ f.category }}<ng-container *ngIf="!f.active"> · switched off in Feature Management</ng-container></span>
+                        </div>
+                        <div class="feat-controls">
+                            <ng-container *ngIf="f.value_type === 'limit' && row(f).enabled">
+                                <mat-form-field appearance="outline" class="limit-field">
+                                    <mat-label>Limit</mat-label>
+                                    <input matInput type="number" min="0" [disabled]="row(f).unlimited"
+                                        [value]="row(f).unlimited ? '' : (row(f).limit ?? '')" (input)="setLimit(f, $any($event.target).value)"
+                                        [attr.aria-label]="'Limit for ' + f.name">
+                                </mat-form-field>
+                                <mat-checkbox color="primary" [checked]="row(f).unlimited" (change)="setUnlimited(f, $event.checked)">Unlimited</mat-checkbox>
+                            </ng-container>
+                            <mat-slide-toggle color="primary" [checked]="row(f).enabled" [disabled]="!f.active" (change)="setEnabled(f, $event.checked)"
+                                [attr.aria-label]="'Include ' + f.name"></mat-slide-toggle>
+                        </div>
+                    </div>
+                    <mat-divider></mat-divider>
+                </mat-list-item>
+                <mat-list-item *ngIf="!loading && !visible.length"><span class="muted">No features match your search.</span></mat-list-item>
+            </mat-list>
+        </div>
+    </ng-container>
+</mat-card>
+
+<!-- overview of this tab's plans only -->
+<mat-expansion-panel class="pfa-overview" *ngIf="audiencePlans.length">
+    <mat-expansion-panel-header>
+        <mat-panel-title>Compare {{ audiences[tabIndex].label.toLowerCase() }}</mat-panel-title>
+        <mat-panel-description>Saved features per plan</mat-panel-description>
+    </mat-expansion-panel-header>
+    <div class="ov-wrap">
+        <table class="ov">
+            <thead><tr><th>Feature</th><th *ngFor="let p of audiencePlans">{{ p.plan_name }}</th></tr></thead>
             <tbody>
                 <tr *ngFor="let f of features">
-                    <td data-label="Feature">{{ f.name }}</td>
-                    <td *ngFor="let p of plans" class="c" [attr.data-label]="p.plan_name">
-                        <mat-icon [class.yes]="isEnabled(p.planId, f)">{{ isEnabled(p.planId, f) ? 'check_circle' : 'remove' }}</mat-icon>
+                    <td>{{ f.name }}</td>
+                    <td *ngFor="let p of audiencePlans" class="c">
+                        <mat-icon [class.yes]="isEnabled(p.planId, f)" [attr.aria-label]="isEnabled(p.planId, f) ? 'Included' : 'Not included'">{{ isEnabled(p.planId, f) ? 'check_circle' : 'remove' }}</mat-icon>
                     </td>
                 </tr>
             </tbody>
         </table>
     </div>
-</div>
+</mat-expansion-panel>

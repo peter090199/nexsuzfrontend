@@ -226,7 +226,7 @@ const SEEN_KEY = 'nx-announcements-seen';
       .byline { align-items: flex-start; }
       .who { flex: 1 1 calc(100% - 52px); }
       .tags { flex: 1 1 100%; }
-      .images { grid-template-columns: repeat(2, 1fr); } .images.one { grid-template-columns: 1fr; }
+      .images { grid-template-columns: repeat(2, minmax(0, 1fr)); } .images.one { grid-template-columns: minmax(0, 1fr); }
       .images img { max-height: 200px; }
       .acts button { flex: 1; min-height: 42px; }                          /* React and Comment share the row evenly */
       .react { flex: 1; } .react > button { width: 100%; }
@@ -235,6 +235,11 @@ const SEEN_KEY = 'nx-announcements-seen';
       .add { flex-direction: column; } .add input { padding: 10px 14px; } .add button { width: 100%; min-height: 40px; }
       .mlist li { flex-wrap: wrap; } .macts { flex: 1 1 100%; justify-content: flex-end; border-top: 1px dashed #eef2f8; padding-top: 4px; }
       .tabs { gap: 4px; } .tabs button { flex: 1 1 auto; padding: 6px 8px; }
+    }
+    /* phones: every announcement card fills the feed column (same width as the post cards) */
+    @media (max-width: 767.98px) {
+      mat-card { width: 100%; max-width: 100%; min-width: 0; margin-left: 0; margin-right: 0; }
+      .manage { padding: 12px; }
     }
     @media (max-width: 360px) {
       .head-actions .lbl { white-space: normal; }

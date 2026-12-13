@@ -1,10 +1,27 @@
 <section class="section search-page">
 
     <!-- HEADER + SEARCH -->
-    <header class="search-hero">
-        <div class="hero-cover"></div>
+    <header class="search-hero simple">
         <h1>{{ searchType === 'jobs' ? 'Find your next job' : 'Find people' }}</h1>
         <p>{{ searchType === 'jobs' ? 'Search by title, position or location.' : 'Search by name, profession or skills.' }}</p>
+
+
+        <!-- FILTER: always visible, one tap -->
+        <div class="type-filter" role="tablist" aria-label="Search type">
+            <button type="button" role="tab" class="type-chip" [class.active]="searchType === 'people'"
+                [attr.aria-selected]="searchType === 'people'" [attr.title]="isLoggedIn ? null : 'Sign in to view people'" (click)="setSearchType('people')">
+                <mat-icon>people</mat-icon> People
+                <mat-icon class="lock" *ngIf="!isLoggedIn" matTooltip="Sign in to view people">lock</mat-icon>
+            </button>
+            <button type="button" role="tab" class="type-chip" [class.active]="searchType === 'jobs'"
+                [attr.aria-selected]="searchType === 'jobs'" (click)="setSearchType('jobs')">
+                <mat-icon>work</mat-icon> Jobs
+            </button>
+            <button type="button" class="type-chip filter-btn" *ngIf="searchType === 'jobs'" [class.active]="showFilters"
+                [attr.aria-expanded]="showFilters" aria-controls="job-filters" (click)="showFilters = !showFilters">
+                <mat-icon>tune</mat-icon> Filters<span class="f-count" *ngIf="activeFilterCount">{{ activeFilterCount }}</span>
+            </button>
+        </div>
 
         <div class="search-container" [class.job-search]="searchType === 'jobs'">
             <mat-form-field appearance="outline" class="premium-search">
@@ -24,8 +41,8 @@
             </ng-container>
         </div>
 
-        <!-- job filters: only values that open jobs actually use -->
-        <div class="job-filters" *ngIf="searchType === 'jobs'" role="group" aria-label="Job filters">
+        <!-- job filters: only values that open jobs actually use; hidden behind the Filters button -->
+        <div class="job-filters" id="job-filters" *ngIf="searchType === 'jobs' && showFilters" role="group" aria-label="Job filters">
             <label class="jf">
                 <span class="sr-only">Job type</span>
                 <select [(ngModel)]="filters.employment_type" (change)="applyJobFilters()" aria-label="Job type">
@@ -60,18 +77,6 @@
             <button type="button" class="jf-clear" *ngIf="activeFilterCount" (click)="clearJobFilters()">Clear filters</button>
         </div>
 
-        <!-- FILTER: always visible, one tap -->
-        <div class="type-filter" role="tablist" aria-label="Search type">
-            <button type="button" role="tab" class="type-chip" [class.active]="searchType === 'people'"
-                [attr.aria-selected]="searchType === 'people'" [attr.title]="isLoggedIn ? null : 'Sign in to view people'" (click)="setSearchType('people')">
-                <mat-icon>people</mat-icon> People
-                <mat-icon class="lock" *ngIf="!isLoggedIn" matTooltip="Sign in to view people">lock</mat-icon>
-            </button>
-            <button type="button" role="tab" class="type-chip" [class.active]="searchType === 'jobs'"
-                [attr.aria-selected]="searchType === 'jobs'" (click)="setSearchType('jobs')">
-                <mat-icon>work</mat-icon> Jobs
-            </button>
-        </div>
     </header>
 
     <!-- LOADING -->
@@ -94,12 +99,12 @@
 
     <!-- JOBS VIEW -->
     <div class="jobs-grid" *ngIf="!isLoading && searchType === 'jobs'">
-        <div class="job-card" *ngFor="let job of filteredJobs" (click)="selectJob(job)" (keyup.enter)="selectJob(job)" tabindex="0"
+        <div class="job-card" *ngFor="let job of filteredJobs; trackBy: trackByJob" (click)="selectJob(job)" (keyup.enter)="selectJob(job)" tabindex="0"
             role="link" [attr.aria-label]="job.job_name + (job.company ? ' at ' + job.company : '')">
             <div class="card-body">
                 <div class="job-header">
                     <div class="job-logo">
-                        <img [src]="job.image" [alt]="job.job_position" (error)="job.image = placeholderImg">
+                        <img [src]="job.image" [alt]="job.job_position" loading="lazy" decoding="async" (error)="job.image = placeholderImg">
                     </div>
                     <span class="work-type-badge" [ngClass]="job.typeClass">{{ job.work_type }}</span>
                 </div>
@@ -198,8 +203,8 @@
     <!-- LOAD MORE -->
     <div class="load-more"
         *ngIf="!isLoading && ((searchType === 'jobs' && hasMore) || (searchType === 'people' && !searchText && peopleHasMore))">
-        <button class="browse-btn" (click)="loadMore()" [disabled]="isLoadingMore">
-            {{ isLoadingMore ? 'Loading...' : 'Load more' }}
+        <button class="browse-btn" (click)="loadMore()" [disabled]="isLoadingMore" [attr.aria-busy]="isLoadingMore">
+            {{ isLoadingMore ? 'Loading...' : (searchType === 'jobs' ? 'Load More Jobs' : 'Load more') }}
         </button>
     </div>
 

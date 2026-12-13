@@ -97,6 +97,9 @@
       <video *ngFor="let video of post.videos" controls [src]="video.path_url"></video>
     </div>
 
+    <!-- topics: open the posts about each one -->
+    <app-post-topics [topics]="post.topics"></app-post-topics>
+
     <!-- Reaction + comment counts -->
     <div class="pc-counts" *ngIf="post.reaction_summary?.total || post.comments_count || post.shares_count">
       <app-reaction-summary [summary]="post.reaction_summary" (openList)="openReactionsModal(post.id)"></app-reaction-summary>

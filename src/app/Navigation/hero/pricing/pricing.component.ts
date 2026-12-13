@@ -1,6 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { forkJoin, of } from 'rxjs';
+import { merge, of } from 'rxjs';
 import { catchError, map } from 'rxjs/operators';
 import { UserPlanService } from 'src/app/services/AccountPlan/user-plan.service';
 import { SharedRoutinesService } from 'src/app/services/Function/shared-routines.service';
@@ -52,6 +52,13 @@ export class PricingComponent implements OnInit {
   ];
   isLoading = false;
   hasError = false;
+  /** comparison table is opened on request (keeps the section short and quick to draw) */
+  showCompare = false;
+  /** how many features a card shows before "See all" */
+  readonly featurePreview = 5;
+  /** plans + features already fetched in this visit, per audience (switching tabs back is instant) */
+  private cache: Record<string, { plans: any[]; feats: Record<string, any[]> }> = {};
+  private loadSeq = 0;
   loggedIn = false;
 
   constructor(
@@ -71,8 +78,14 @@ export class PricingComponent implements OnInit {
 
   get role(): string { return sessionStorage.getItem('role') || ''; }
 
+  /** A signed-in job seeker sees only job seeker plans and a recruiter only recruiter plans; visitors and admins see both tabs. (The API enforces the same rule.) */
+  get visibleAudiences(): { id: Audience; label: string; icon: string }[] {
+    const own = this.loggedIn && (this.role === 'DEF-USERS' || this.role === 'DEF-CLIENT') ? this.role : null;
+    return own ? this.audiences.filter(a => a.id === own) : this.audiences;
+  }
+
   setAudience(a: Audience): void {
-    if (a === this.audience) { return; }
+    if (a === this.audience || !this.visibleAudiences.some(v => v.id === a)) { return; }
     this.audience = a;
     this.expanded = {};
     this.loadPlans();
@@ -181,6 +194,11 @@ export class PricingComponent implements OnInit {
   }
 
   toggleFeatures(planId: string): void { this.expanded[planId] = !this.expanded[planId]; }
+  /** the features a card shows: the first few unless "See all" is open */
+  shownFeatures(plan: any): any[] {
+    const all = this.ownFeatures(plan);
+    return this.expanded[plan.planId] ? all : all.slice(0, this.featurePreview);
+  }
 
   private isEverythingRow(f: any): boolean {
     return /^EVERYTHING_/i.test(f.feature_code || '') || /^everything in /i.test(f.feature_name || '');
@@ -216,40 +234,73 @@ export class PricingComponent implements OnInit {
   /* ---------- data ---------- */
 
   loadPlans(): void {
-    this.isLoading = true; this.hasError = false;
+    const seq = ++this.loadSeq;
+    const aud = this.audience;
+    this.hasError = false;
+
+    // show what we already have straight away (this visit, or a public copy from the last 10 minutes), then refresh quietly
+    const cached = this.cache[aud] || this.readStored(aud);
+    if (cached) { this.apply(cached.plans, cached.feats); this.isLoading = false; } else { this.isLoading = true; }
 
     // Logged-in users get the personalised list (current plan, locked downgrades); fall back to the public list.
     const plans$ = (this.loggedIn
-      ? this.userPlanService.getAll(false, this.audience).pipe(catchError(() => this.userPlanService.getPlan(this.audience)))
-      : this.userPlanService.getPlan(this.audience));
+      ? this.userPlanService.getAll(false, aud).pipe(catchError(() => this.userPlanService.getPlan(aud)))
+      : this.userPlanService.getPlan(aud));
 
     plans$.subscribe({
       next: (res: any) => {
+        if (seq !== this.loadSeq) { return; }                     // the visitor switched tab meanwhile
         if (!res?.success || !res.data?.length) {
           this.plans = []; this.isLoading = false;
           return;
         }
-        this.plans = [...res.data].sort((a, b) => (a.sort_number ?? 0) - (b.sort_number ?? 0));
+        const plans = [...res.data].sort((a, b) => (a.sort_number ?? 0) - (b.sort_number ?? 0));
+        // cards appear now; each plan's features fill in as soon as they arrive (no waiting for the slowest one)
+        const feats: Record<string, any[]> = {};
+        plans.forEach(p => feats[p.planId] = cached?.feats[p.planId] || []);
+        this.apply(plans, feats);
+        this.isLoading = false;
 
-        forkJoin(
-          this.plans.map(plan =>
-            this.userPlanService.getFeatures2(plan.planId).pipe(
-              map((r: any) => ({ id: plan.planId, data: r?.success ? r.data : [] })),
-              catchError(() => of({ id: plan.planId, data: [] }))
-            )
+        let left = plans.length;
+        merge(...plans.map(plan =>
+          this.userPlanService.getFeatures2(plan.planId).pipe(
+            map((r: any) => ({ id: plan.planId, data: r?.success ? r.data : [] })),
+            catchError(() => of({ id: plan.planId, data: null as any }))
           )
-        ).subscribe(results => {
-          const byPlan: Record<string, any[]> = {};
-          results.forEach(r => byPlan[r.id] = (r.data as any[]).filter(f => f.recordStatus !== 'inactive'));
-          this.planFeatures = byPlan;
+        )).subscribe(r => {
+          if (seq !== this.loadSeq) { return; }
+          if (r.data) { feats[r.id] = (r.data as any[]).filter(f => f.recordStatus !== 'inactive'); }
+          this.planFeatures = { ...feats };
           this.buildComparison();
-          this.isLoading = false;
+          if (--left === 0) { this.remember(aud, plans, feats); }
         });
       },
-      error: () => { this.isLoading = false; this.hasError = true; }
+      error: () => { if (seq !== this.loadSeq) { return; } this.isLoading = false; if (!cached) { this.hasError = true; } }
     });
   }
 
+  private apply(plans: any[], feats: Record<string, any[]>): void {
+    this.plans = plans;
+    this.planFeatures = { ...feats };
+    this.buildComparison();
+  }
+
+  private static storeKey(aud: string): string { return `nx.pricing.v1.${aud}`; }
+
+  /** keep this visit's copy; visitors (not signed in) also keep a 10-minute copy for the next page load */
+  private remember(aud: string, plans: any[], feats: Record<string, any[]>): void {
+    this.cache[aud] = { plans, feats };
+    if (this.loggedIn) { return; }
+    try { sessionStorage.setItem(PricingComponent.storeKey(aud), JSON.stringify({ t: Date.now(), plans, feats })); } catch { /* storage full or blocked */ }
+  }
+
+  private readStored(aud: string): { plans: any[]; feats: Record<string, any[]> } | null {
+    if (this.loggedIn) { return null; }
+    try {
+      const v = JSON.parse(sessionStorage.getItem(PricingComponent.storeKey(aud)) || 'null');
+      return v && Date.now() - v.t < 10 * 60 * 1000 && Array.isArray(v.plans) ? { plans: v.plans, feats: v.feats || {} } : null;
+    } catch { return null; }
+  }
   /* ---------- comparison model ---------- */
 
   static keyOf(f: any): string {

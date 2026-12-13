@@ -683,7 +683,8 @@ export class JobPostingUIComponent implements OnInit {
       error: (err) => {
         this.loading = false;
         console.error(err);
-        this.notificationService.toastrError("Server error occurred!");
+        // e.g. 403 limit_reached: "Your plan allows 3 active job postings. Close a job or upgrade your plan to publish another."
+        this.notificationService.toastrError(err?.error?.message || "Server error occurred!");
       }
     });
   }

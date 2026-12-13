@@ -161,6 +161,45 @@ export class UserPlanService {
     );
   }
 
+  /** The signed-in account's own payments (paid plans wait for an administrator's verification). */
+  myPayments(): Observable<any> {
+    return this.http.get(`${_url}account-plan/my-payments`, { headers: this.createHeaders() });
+  }
+
+  /** The signed-in account's own subscription history. */
+  myHistory(): Observable<any> {
+    return this.http.get(`${_url}account-plan/my-history`, { headers: this.createHeaders() });
+  }
+
+  /** Withdraw one's own pending payment. */
+  cancelPayment(id: number): Observable<any> {
+    return this.http.post(`${_url}account-plan/my-payments/${id}/cancel`, {}, { headers: this.createHeaders() });
+  }
+
+  /** Everything the checkout shows, computed by the server: plan, features, price, enabled payment methods, terms. */
+  checkoutDetails(planId: string): Observable<any> {
+    return this.http.get(`${_url}account-plan/checkout/${encodeURIComponent(planId)}`, { headers: this.createHeaders() });
+  }
+
+  /** One of my payments; a PayMongo payment is re-checked with PayMongo by the server first. */
+  paymentStatus(id: number): Observable<any> {
+    return this.http.get(`${_url}account-plan/my-payments/${id}`, { headers: this.createHeaders() });
+  }
+
+  /** GCash QR payment: reference + proof image (multipart, so no JSON content type). */
+  submitManualPayment(form: FormData): Observable<any> {
+    return this.http.post(`${_url}account-plan/upgrade`, form, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${this.getAuthToken()}`, Accept: 'application/json' })
+    });
+  }
+
+  /** My uploaded payment proof, as a file (the API serves it only to me and to administrators). */
+  myPaymentProof(id: number): Observable<Blob> {
+    return this.http.get(`${_url}account-plan/my-payments/${id}/proof`, {
+      headers: new HttpHeaders({ Authorization: `Bearer ${this.getAuthToken()}` }), responseType: 'blob'
+    });
+  }
+
   //upgradeplan
   upgradePlan(data: any) {
     return this.http.post(

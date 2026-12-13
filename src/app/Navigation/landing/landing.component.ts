@@ -40,7 +40,6 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly revealSelector = [
     '.section-title', '.section-heading', '.hero-header', '.search-container',
     '.feature-card', '.plan-box', '.job-card', '.people-section-title',
-    '.about-section-1 .feature', '.about-section-1 .hero-image',
     '.contact-info-card', '.contact-form', '.recruiter-section .cta',
     // pricing
     '.pricing-header > *', '.trust-strip > div', '.compare', '.faq',
@@ -49,6 +48,11 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     // footer
     '.site-footer .footer-content > *', '.site-footer .footer-bottom'
   ].join(',');
+  /** images that slide DOWN into place (instead of up) when they scroll into view */
+  private readonly slideDownSelector = ['.clients-section img', '.contact-section img'].join(',');
+  /** cards that slide in from the side they sit on */
+  private readonly sideSelector = '.pricing-section .plan-box, .jobs-grid .job-card';
+  private readonly reduceMotion = typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   fadeIn = false;
   isSidebarOpen = false;
@@ -248,7 +252,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         el.classList.add('lx-in');
         // once the entrance has played, drop the helper classes so hover effects own the transform
         setTimeout(() => {
-          el.classList.remove('lx-reveal', 'lx-in');
+          el.classList.remove('lx-reveal', 'lx-in', 'lx-down', 'lx-from-left', 'lx-from-right', 'lx-side');
           el.style.removeProperty('--lx-delay');
         }, 1600);
       }
@@ -271,12 +275,23 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
     const root = this.scrollContainer;
     if (!root || !this.revealObserver) return;
 
-    root.querySelectorAll<HTMLElement>(this.revealSelector).forEach(el => {
+    root.querySelectorAll<HTMLElement>(this.revealSelector + ',' + this.slideDownSelector).forEach(el => {
       if (el.dataset['lx']) return;
       el.dataset['lx'] = '1';
       const index = el.parentElement ? Array.prototype.indexOf.call(el.parentElement.children, el) : 0;
       el.style.setProperty('--lx-delay', `${Math.min(index, 8) * 90}ms`);
       el.classList.add('lx-reveal');
+      if (el.matches(this.slideDownSelector)) { el.classList.add('lx-down'); }
+      // pricing + job cards: left-hand cards come in from the left, right-hand from the right, the middle one rises;
+      // cards in one row arrive column by column (left to right) instead of by list position
+      if (el.matches(this.sideSelector) && el.parentElement) {
+        const box = el.getBoundingClientRect(), row = el.parentElement.getBoundingClientRect();
+        const off = (box.left + box.width / 2) - (row.left + row.width / 2);
+        if (Math.abs(off) > row.width * 0.12) { el.classList.add(off < 0 ? 'lx-from-left' : 'lx-from-right'); }
+        el.classList.add('lx-side');
+        const col = box.width ? Math.max(0, Math.round((box.left - row.left) / box.width)) : 0;
+        el.style.setProperty('--lx-delay', `${Math.min(col, 5) * 110}ms`);
+      }
       this.revealObserver!.observe(el);
     });
   }
@@ -298,6 +313,14 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
         this.navScrolled = target.scrollTop > 40;
         const max = target.scrollHeight - target.clientHeight;
         this.scrollProgress = max > 0 ? Math.min(target.scrollTop / max, 1) : 0;
+        // home hero image slides down as the visitor scrolls (read by landing.component.css)
+        if (!this.reduceMotion) {
+          const shift = Math.min(target.scrollTop * 0.35, 240);
+          target.style.setProperty('--lx-hero-shift', `${shift.toFixed(1)}px`);
+          target.style.setProperty('--lx-net-turn', `${(target.scrollTop * 0.06).toFixed(2)}deg`);
+          target.style.setProperty('--lx-net-lift', `${(-Math.min(target.scrollTop * 0.15, 120)).toFixed(1)}px`);
+          target.style.setProperty('--lx-hero-fade', `${Math.max(0, 1 - target.scrollTop / 900).toFixed(3)}`);
+        }
         this.updateActiveSection(target.scrollTop);
       }
       this.scrollTicking = false;

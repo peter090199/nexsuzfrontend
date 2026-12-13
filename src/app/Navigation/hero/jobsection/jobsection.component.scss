@@ -462,3 +462,57 @@
   .job-filters { justify-content: flex-start; overflow-x: auto; flex-wrap: nowrap; padding-bottom: 4px; }
   .job-filters .jf select { flex-shrink: 0; }
 }
+
+/* job cards slide in sideways on scroll (landing.component): no sideways scrollbar */
+.search-page { overflow-x: clip; }
+
+/* ===== SIMPLE SEARCH (landing): no card, text on the page gradient, one white search bar, filters on demand ===== */
+.search-hero.simple {
+  background: transparent; border: 0; box-shadow: none; overflow: visible;
+  padding: 8px 0 4px; margin-bottom: 8px; text-align: center;
+  h1 { color: #fff; font-size: clamp(22px, 3vw, 32px); margin: 14px 0 4px; }
+  p  { color: rgba(255, 255, 255, .9); margin: 0 0 18px; }
+
+  .type-filter { box-shadow: none; background: rgba(255, 255, 255, .16); border-radius: 999px; padding: 4px; display: inline-flex; gap: 4px; margin: 0 auto; }
+  .type-chip { background: transparent; color: #fff; border-radius: 999px; }
+  .type-chip.active { background: #fff; color: #0a66c2; }
+  .f-count { margin-left: 6px; min-width: 18px; padding: 0 5px; border-radius: 999px; background: #0a66c2; color: #fff; font-size: 11px; line-height: 18px; }
+  .type-chip.active .f-count { background: #0a66c2; }
+
+  /* one white bar: keyword | location | button */
+  .search-container {
+    max-width: 820px; margin: 0 auto 12px; display: flex; align-items: center; gap: 0;
+    background: #fff; border-radius: 999px; padding: 6px 6px 6px 8px; box-shadow: 0 10px 30px rgba(10, 20, 60, .18);
+  }
+  .premium-search { flex: 1 1 auto; margin: 0; }
+  .loc-search { flex: 0 1 34%; border-left: 1px solid #e6eaf1; }
+  ::ng-deep .premium-search .mat-form-field-wrapper { padding-bottom: 0; margin: 0; }
+  ::ng-deep .premium-search .mat-form-field-outline { display: none; }
+  ::ng-deep .premium-search .mat-form-field-infix { border-top-width: 0; padding: 12px 0; }
+  .find-btn { flex: none; border-radius: 999px; padding: 0 26px; height: 46px; margin: 0; }
+
+  .job-filters { max-width: 820px; margin: 0 auto 8px; justify-content: center; }
+  .jf-clear { color: #fff; }
+
+  @media (max-width: 640px) {
+    .search-container { flex-direction: column; align-items: stretch; border-radius: 18px; padding: 6px 10px 10px; }
+    .loc-search { flex-basis: auto; border-left: 0; border-top: 1px solid #e6eaf1; }
+    .find-btn { width: 100%; margin-top: 6px; }
+  }
+}
+.search-hero.simple .type-filter { margin-bottom: 18px; }
+.search-hero.simple .job-filters { margin-top: 4px; }
+
+/* ===== header in NEXSUZ blue: "Find your next job", subtitle, People / Jobs / Filters (landing + Search page) ===== */
+.search-hero.simple {
+  h1 { color: #0a66c2; }
+  p  { color: #004182; opacity: .85; }
+
+  .type-filter { background: rgba(10, 102, 194, .08); box-shadow: inset 0 0 0 1px rgba(10, 102, 194, .18); }
+  .type-chip { color: #0a66c2; }
+  .type-chip:hover:not(.active) { background: rgba(10, 102, 194, .1); color: #004182; }
+  .type-chip.active { background: #0a66c2; color: #fff; }
+  .type-chip.active .f-count { background: #fff; color: #0a66c2; }
+  .type-chip:focus-visible { outline: 2px solid #0a66c2; outline-offset: 2px; }
+  .jf-clear { color: #0a66c2; }
+}

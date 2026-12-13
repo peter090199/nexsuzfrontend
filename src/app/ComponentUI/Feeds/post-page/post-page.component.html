@@ -90,6 +90,9 @@
       </div>
       <video *ngFor="let v of post.videos" class="pp-video" controls preload="metadata" [src]="v.path_url"></video>
 
+      <!-- topics: open the posts about each one (plain text for visitors who are not signed in) -->
+      <app-post-topics [topics]="post.topics"></app-post-topics>
+
       <div class="pp-counts" *ngIf="post.reaction_summary?.total || post.comments_count || post.shares_count">
         <app-reaction-summary [summary]="post.reaction_summary" (openList)="signedIn && openReactions()"></app-reaction-summary>
         <span class="pp-spacer"></span>

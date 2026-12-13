@@ -127,3 +127,10 @@ mat-progress-bar { border-radius: 999px; height: 8px; }
 @media (prefers-reduced-motion: reduce) {
   .stat, .stat-go, .spin, .sk { transition: none; animation: none; }
 }
+
+/* my plan card (recruiters) */
+.plan-card { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; margin-bottom: 16px; }
+.plan-main { display: flex; align-items: center; gap: 10px; }
+.plan-main b { display: block; }
+.plan-main small { opacity: .7; text-transform: capitalize; }
+.plan-facts { display: flex; flex-wrap: wrap; gap: 6px 18px; flex: 1; font-size: 13px; opacity: .85; }

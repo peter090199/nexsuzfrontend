@@ -154,19 +154,35 @@ describe('PricingComponent audience tabs', () => {
     }
   });
 
-  it('blocks buying a plan for the other audience when signed in', () => {
+  it('signed-in job seekers and recruiters only get their own plans tab', () => {
     const seeker = make('DEF-USERS');
+    expect(seeker.visibleAudiences.map(a => a.id)).toEqual(['DEF-USERS']);
     seeker.setAudience('DEF-CLIENT');
-    expect(seeker.ctaLabel(seeker.plans[0])).toBe('Recruiter accounts only');
-    expect(seeker.ctaDisabled(seeker.plans[0])).toBeTrue();
-    seeker.goToCheckout(seeker.plans[0]);
+    expect(seeker.audience).toBe('DEF-USERS');
+
+    const rec = make('DEF-CLIENT');
+    expect(rec.visibleAudiences.map(a => a.id)).toEqual(['DEF-CLIENT']);
+    rec.setAudience('DEF-USERS');
+    expect(rec.audience).toBe('DEF-CLIENT');
+
+    // visitors and admins keep both tabs
+    expect(make(null).visibleAudiences.length).toBe(2);
+    expect(make('DEF-ADMIN').visibleAudiences.length).toBe(2);
+  });
+
+  it('blocks buying a plan for the other audience when signed in', () => {
+    // should a plan of the other audience ever reach the page, it still cannot be bought
+    const seeker = make('DEF-USERS');
+    const recruiterPlan = { planId: 'R9', audience: 'DEF-CLIENT', price: 100 };
+    expect(seeker.ctaLabel(recruiterPlan)).toBe('Recruiter accounts only');
+    expect(seeker.ctaDisabled(recruiterPlan)).toBeTrue();
+    seeker.goToCheckout(recruiterPlan);
     expect(navigated.length).toBe(0);
 
     const rec = make('DEF-CLIENT');
     expect(rec.ctaDisabled(rec.plans[0])).toBeFalse();
     rec.goToCheckout(rec.plans[0]);
     expect(navigated[0]).toBe('/DEF-CLIENT/checkout/R1');
-    rec.setAudience('DEF-USERS');
-    expect(rec.ctaLabel(rec.plans[0])).toBe('Job seeker accounts only');
+    expect(rec.ctaLabel({ planId: 'S9', audience: 'DEF-USERS', price: 100 })).toBe('Job seeker accounts only');
   });
 });

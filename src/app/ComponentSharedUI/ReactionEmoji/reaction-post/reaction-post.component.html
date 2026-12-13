@@ -1,124 +1,62 @@
-<!-- Skeleton Loader
-<div *ngIf="isLoading" class="skeleton-loader">
-  <div *ngFor="let i of [1,2,3,4,5]" class="skeleton-item">
-    <div class="skeleton-avatar"></div>
-    <div class="skeleton-lines">
-      <div class="skeleton-line short"></div>
-      <div class="skeleton-line long"></div>
+<!-- LinkedIn-style reactions list: header, reaction tabs, one row per person (the row opens the profile) -->
+<section class="rx" aria-labelledby="rx-title">
+
+  <header class="rx-head">
+    <h2 id="rx-title">Reactions</h2>
+    <button type="button" class="rx-close" (click)="close()" aria-label="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <nav class="rx-tabs" role="tablist" aria-label="Filter by reaction" *ngIf="!isLoading && totalCount">
+    <button type="button" role="tab" class="rx-tab" [class.active]="activeTab === 'All'"
+      [attr.aria-selected]="activeTab === 'All'" (click)="activeTab = 'All'">
+      All <span class="rx-count">{{ totalCount }}</span>
+    </button>
+    <button type="button" role="tab" class="rx-tab" *ngFor="let group of react"
+      [class.active]="activeTab === group.reaction" [attr.aria-selected]="activeTab === group.reaction"
+      [attr.aria-label]="group.reaction + ' ' + group.count" (click)="activeTab = group.reaction">
+      <span class="rx-emoji" aria-hidden="true">{{ emoji(group.reaction) }}</span>
+      <span class="rx-count">{{ group.count }}</span>
+    </button>
+  </nav>
+
+  <!-- Skeleton Loader -->
+  <div *ngIf="isLoading" class="skeleton-loader" aria-busy="true" aria-label="Loading reactions">
+    <div *ngFor="let i of skeletonRows" class="skeleton-item">
+      <div class="skeleton-avatar"></div>
+      <div class="skeleton-lines">
+        <div class="skeleton-line short"></div>
+        <div class="skeleton-line long"></div>
+      </div>
     </div>
-    <div class="skeleton-button"></div>
   </div>
-</div>
 
-<mat-tab-group *ngIf="!isLoading">
-  <mat-tab [label]="'All ' + totalCount">
-    <mat-list>
-      <mat-list-item *ngFor="let person of allPersons">
-        <img matListAvatar [src]="person.photo_pic" alt="{{person.fullname}}" />
-        <h4 matLine>{{ person.fullname }}</h4>
-        <button mat-button color="primary">Connect</button>
-      </mat-list-item>
-    </mat-list>
-  </mat-tab>
+  <ul class="rx-list" *ngIf="!isLoading && visiblePeople.length" role="tabpanel">
+    <li class="rx-row" *ngFor="let person of visiblePeople; trackBy: trackByCode">
+      <a class="rx-person" [routerLink]="profileRoute(person.code)" (click)="close()"
+        [attr.aria-label]="'View profile of ' + person.fullname + ', reacted ' + person.reaction">
+        <span class="rx-avatar">
+          <img [src]="person.photo_pic || 'assets/default-avatar.png'" alt="" loading="lazy" />
+          <span class="rx-badge" aria-hidden="true">{{ emoji(person.reaction) }}</span>
+        </span>
+        <span class="rx-text">
+          <span class="rx-name">{{ person.fullname }}</span>
+          <span class="rx-headline" *ngIf="person.profession">{{ person.profession }}</span>
+        </span>
+      </a>
 
-  <mat-tab *ngFor="let reactionGroup of react" [label]="reactionLabel(reactionGroup)">
-    <mat-list>
-      <mat-list-item *ngFor="let person of reactionGroup.person">
-        <img matListAvatar [src]="person.photo_pic" alt="{{person.fullname}}" />
-        <h4 matLine>{{ person.fullname }}</h4>
+      <!-- shown only when the API says how the viewer is connected to this person -->
+      <button type="button" class="rx-connect" *ngIf="currentUserCode != person.code && person.follow_status"
+        [class.done]="person.follow_status !== 'not_following'"
+        (click)="AddConnect(person.code, person.fullname, person.follow_status, person.id)">
+        <mat-icon *ngIf="person.follow_status === 'not_following'">person_add</mat-icon>
+        <mat-icon *ngIf="person.follow_status === 'pending'">hourglass_top</mat-icon>
+        <mat-icon *ngIf="person.follow_status === 'accepted'">check</mat-icon>
+        {{ person.follow_status === 'accepted' ? 'Connected' : person.follow_status === 'pending' ? 'Pending' : 'Connect' }}
+      </button>
+    </li>
+  </ul>
 
-        <div class="client-action">
-          <button mat-flat-button
-            [color]="users.follow_status === 'accepted'? 'accent': users.follow_status === 'pending'? 'warn': 'primary'"
-            *ngIf="currentUserCode != users.code"
-            (click)="AddConnect(users.code, users.fullname, users.follow_status, users.id)">
-            <mat-icon *ngIf="users.follow_status === 'not_following'">person_add</mat-icon>
-            <mat-icon *ngIf="users.follow_status === 'pending'" class="hourglass-animated">
-              hourglass_top
-            </mat-icon>
-            <mat-icon *ngIf="users.follow_status === 'accepted'">check_circle</mat-icon>
-
-            <span class="btn-label" *ngIf="users.follow_status === 'not_following'">Connect</span>
-            <span class="btn-label" *ngIf="users.follow_status === 'pending'">Pending</span>
-            <span class="btn-label" *ngIf="users.follow_status === 'accepted'">Connected</span>
-          </button>
-        </div>
-      </mat-list-item>
-    </mat-list>
-  </mat-tab>
-</mat-tab-group> -->
-
-
-<!-- Skeleton Loader -->
-<div *ngIf="isLoading" class="skeleton-loader">
-  <div *ngFor="let i of skeletonRows" class="skeleton-item">
-    <div class="skeleton-avatar"></div>
-    <div class="skeleton-lines">
-      <div class="skeleton-line short"></div>
-      <div class="skeleton-line long"></div>
-    </div>
-    <div class="skeleton-button"></div>
-  </div>
-</div>
-
-<!-- Tabs (Loaded Content) -->
-<mat-tab-group *ngIf="!isLoading">
-
-  <!-- All Reactions Tab -->
-  <mat-tab [label]="'All ' + totalCount">
-    <mat-list>
-      <mat-list-item *ngFor="let person of allPersons">
-        <img matListAvatar [src]="person.photo_pic || 'assets/default-avatar.png'" [alt]="person.fullname" />
-        <h4 matLine>{{ person.fullname }}</h4>
-
-        <div class="client-action">
-          <button
-            mat-flat-button
-            [color]="person.follow_status === 'accepted' ? 'accent' : person.follow_status === 'pending' ? 'warn' : 'primary'"
-            *ngIf="currentUserCode != person.code && person.follow_status"
-            (click)="AddConnect(person.code, person.fullname, person.follow_status, person.id)">
-            
-            <!-- Icons -->
-            <mat-icon *ngIf="person.follow_status === 'not_following'">person_add</mat-icon>
-            <mat-icon *ngIf="person.follow_status === 'pending'" class="hourglass-animated">hourglass_top</mat-icon>
-            <mat-icon *ngIf="person.follow_status === 'accepted'">check_circle</mat-icon>
-
-            <!-- Labels -->
-            <span class="btn-label" *ngIf="person.follow_status === 'not_following'">Connect</span>
-            <span class="btn-label" *ngIf="person.follow_status === 'pending'">Pending</span>
-            <span class="btn-label" *ngIf="person.follow_status === 'accepted'">Connected</span>
-          </button>
-        </div>
-      </mat-list-item>
-    </mat-list>
-  </mat-tab>
-
-  <!-- Individual Reaction Tabs -->
-  <mat-tab *ngFor="let reactionGroup of react" [label]="reactionLabel(reactionGroup)">
-    <mat-list>
-      <mat-list-item *ngFor="let person of reactionGroup.person">
-        <img matListAvatar [src]="person.photo_pic || 'assets/default-avatar.png'" [alt]="person.fullname" />
-        <h4 matLine>{{ person.fullname }}</h4>
-
-        <div class="client-action">
-          <button
-            mat-flat-button
-            [color]="person.follow_status === 'accepted' ? 'accent' : person.follow_status === 'pending' ? 'warn' : 'primary'"
-            *ngIf="currentUserCode != person.code && person.follow_status"
-            (click)="AddConnect(person.code, person.fullname, person.follow_status, person.id)">
-            
-            <!-- Icons -->
-            <mat-icon *ngIf="person.follow_status === 'not_following'">person_add</mat-icon>
-            <mat-icon *ngIf="person.follow_status === 'pending'" class="hourglass-animated">hourglass_top</mat-icon>
-            <mat-icon *ngIf="person.follow_status === 'accepted'">check_circle</mat-icon>
-
-            <!-- Labels -->
-            <span class="btn-label" *ngIf="person.follow_status === 'not_following'">Connect</span>
-            <span class="btn-label" *ngIf="person.follow_status === 'pending'">Pending</span>
-            <span class="btn-label" *ngIf="person.follow_status === 'accepted'">Connected</span>
-          </button>
-        </div>
-      </mat-list-item>
-    </mat-list>
-  </mat-tab>
-</mat-tab-group> 
+  <p class="rx-empty" *ngIf="!isLoading && !visiblePeople.length">No reactions yet.</p>
+</section>

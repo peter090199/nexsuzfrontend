@@ -4,6 +4,8 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { Router } from '@angular/router';
 import { AuthService } from 'src/app/services/auth.service';
+import { PublicJobsService } from 'src/app/services/Jobs/public-jobs.service';
+import { of, Subject } from 'rxjs';
 import { JobsectionComponent } from './jobsection.component';
 
 describe('JobsectionComponent', () => {
@@ -45,6 +47,60 @@ describe('JobsectionComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('Load More Jobs', () => {
+    const job = (n: number) => ({ transNo: 'TR-' + n, job_name: 'Job ' + n, work_type: 'Remote' });
+    const page = (jobs: any[], current: number, hasMore: boolean, filters: any = null) => ({
+      success: true,
+      data: { data: jobs, current_page: current, last_page: hasMore ? current + 1 : current, total: 13 },
+      meta: { current_page: current, last_page: hasMore ? current + 1 : current, per_page: 12, total: 13, has_more: hasMore },
+      filters,
+    });
+
+    it('asks for 12, appends the next page without repeats, then hides the button', async () => {
+      const list = spyOn(TestBed.inject(PublicJobsService), 'list').and.returnValues(
+        of(page(Array.from({ length: 12 }, (_, i) => job(i + 1)), 1, true, { employment_type: ['Full-time'], work_type: [], experience_level: [] })),
+        of(page([job(12), job(13)], 2, false)),   // TR-12 moved down a page because a new job was posted
+      );
+
+      await component.getActiveJobsByCode(1);
+      expect(list.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ page: 1, per_page: 12 }));
+      expect(component.jobs.length).toBe(12);
+      expect(component.hasMore).toBeTrue();
+      fixture.detectChanges();
+      const first = fixture.nativeElement.querySelector('.job-card');
+      expect(fixture.nativeElement.querySelector('.load-more button').textContent.trim()).toBe('Load More Jobs');
+
+      component.loadMore();
+      component.loadMore();                     // a second tap while loading asks nothing
+      await fixture.whenStable();
+      expect(list).toHaveBeenCalledTimes(2);
+      expect(component.jobs.map(j => j.transNo)).toEqual(Array.from({ length: 13 }, (_, i) => 'TR-' + (i + 1)));
+      expect(component.filterOptions.employment_type).toEqual(['Full-time']);   // page 2 carries no filters
+
+      fixture.detectChanges();
+      expect(fixture.nativeElement.querySelector('.job-card')).toBe(first);   // existing cards are not re-rendered
+      expect(fixture.nativeElement.querySelector('.load-more')).toBeNull();
+    });
+
+    it('a new search starts again at page 1 and a slower old page is ignored', async () => {
+      const older = new Subject<any>();
+      const list = spyOn(TestBed.inject(PublicJobsService), 'list').and.returnValues(older, of(page([job(99)], 1, false)));
+      component.jobs = [job(1)] as any;
+      component.currentPage = 1;
+      component.hasMore = true;
+
+      const loadingMore = component.getActiveJobsByCode(2);
+      await component.getActiveJobsByCode(1);
+      older.next(page([job(2)], 2, true));
+      older.complete();
+      await loadingMore;
+
+      expect(list.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ page: 1 }));
+      expect(component.jobs.map(j => j.transNo)).toEqual(['TR-99']);
+      expect(component.hasMore).toBeFalse();
+    });
   });
 
   describe('People filter needs sign in', () => {

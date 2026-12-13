@@ -660,5 +660,37 @@ app-shared-post-preview.repost { margin: 4px 0 10px; }
 .author-link[href]:hover .avatar { filter: brightness(.94); }
 .author-link:focus-visible { outline: 2px solid var(--nexsuz-primary); outline-offset: 2px; }
 
+/* =====================================================================
+   PHONES + 768px (single column): every post card fills the feed column, edge to edge with "Start a post".
+   The home page already gives the 8px screen gutter, so the wrapper adds no side padding of its own.
+   Tablet and desktop keep the rules above.
+   ===================================================================== */
+@media (max-width: 768px) {                    /* the home page is one column up to 768px */
+  .feed-wrapper { padding: 0; min-width: 0; }
+  mat-card,
+  mat-card.feed-empty { width: 100%; max-width: 100%; margin-left: 0; margin-right: 0; }
+  .post-header { flex-wrap: nowrap; }                 /* avatar | name + time | ⋯ stay on one line */
+  .post-header .menu-btn { flex: none; }
+  mat-card video { max-height: 70vh; background: #000; }
+  .post-gallery[data-count="1"] figure,
+  .post-gallery[data-count="1"] img { max-height: 70vh; }
+  .feed-state { margin-left: 0; margin-right: 0; padding: 24px 12px; }
+  .feed-more button { width: 100%; }
+}
+
 /* post text (Show more / Show less) */
 app-expandable-text.post-text { font-family: Verdana, Geneva, Tahoma, sans-serif; color: #413f3f; font-size: 14px; margin-bottom: 14px; }
+
+/* ---- posts about one topic (?topic=) ---- */
+.topic-banner { display: flex; align-items: center; gap: 12px; width: 100%; margin-bottom: 14px; padding: 12px 14px; border: 1px solid #d0e5fc; border-radius: 14px; background: linear-gradient(135deg, #f4f9ff, #eaf3fc); box-sizing: border-box; min-width: 0; }
+.tb-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 50%; background: #0a66c2; color: #fff; }
+.tb-icon mat-icon { font-size: 22px; width: 22px; height: 22px; }
+.tb-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.tb-text small { font-size: 12px; color: #6b7a99; }
+.tb-text strong { font-size: 17px; color: #004182; overflow-wrap: anywhere; }
+.tb-clear { flex: none; border-radius: 20px; min-height: 38px; }
+.tb-clear mat-icon { font-size: 18px; width: 18px; height: 18px; margin-right: 2px; }
+@media (max-width: 420px) {
+  .topic-banner { flex-wrap: wrap; }
+  .tb-clear { flex: 1 1 100%; }
+}

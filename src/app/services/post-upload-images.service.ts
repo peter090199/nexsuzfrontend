@@ -123,9 +123,15 @@ export class PostUploadImagesService {
   }
 
   /** Paginated home feed (own + connected users' posts, newest first). Errors reach the caller. */
-  getFeed(page = 1, perPage = 10): Observable<any> {
-    const params = new HttpParams().set('page', page).set('per_page', perPage);
+  getFeed(page = 1, perPage = 10, topic = ''): Observable<any> {
+    let params = new HttpParams().set('page', page).set('per_page', perPage);
+    if (topic) { params = params.set('topic', topic); }   // posts about one topic (public ones from anyone)
     return this.http.get(`${_url}posts/followed`, { headers: this.createHeaders(), params });
+  }
+
+  /** popular topics on public posts that start with q: [{ topic, posts }] */
+  topicSuggestions(q: string): Observable<any> {
+    return this.http.get(`${_url}posts/topics`, { headers: this.createHeaders(), params: new HttpParams().set('q', q) });
   }
 
   getDataPostAddFollow(): Observable<any> {

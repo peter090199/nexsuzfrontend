@@ -46,7 +46,7 @@
           <mat-icon class="act-badge">{{ activityIcon(item.activity!) }}</mat-icon>
         </span>
         <span class="act-text">
-          <span><strong>{{ item.activity?.actor?.fullname || 'Someone' }}</strong> {{ item.activity?.text }}</span>
+          <span><strong>{{ item.activity?.actor?.fullname || (item.activity?.type === 'subscription_payment' ? 'NEXSUZ' : 'Someone') }}</strong> {{ item.activity?.text }}</span>
           <span class="act-excerpt" *ngIf="item.activity?.excerpt">"{{ item.activity?.excerpt }}"</span>
           <time>{{ ago(item.date) }}</time>
         </span>

@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { MatSelect } from '@angular/material/select';
+import { MatButtonToggleGroup } from '@angular/material/button-toggle';
+import { MatTabGroup } from '@angular/material/tabs';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { forkJoin } from 'rxjs';
 import { Cell, SubFeature, SubPlan, SubscriptionApiService } from '../shared/subscription-api.service';
@@ -23,6 +24,12 @@ export class PlanFeatureAssignmentComponent implements OnInit {
   saving = false;
   error = '';
   search = '';
+  /** which account type's plans are being edited: one tab each */
+  readonly audiences: { value: 'DEF-USERS' | 'DEF-CLIENT'; label: string; icon: string }[] = [
+    { value: 'DEF-USERS', label: 'Job seeker plans', icon: 'person' },
+    { value: 'DEF-CLIENT', label: 'Recruiter plans', icon: 'business_center' },
+  ];
+  tabIndex = 0;
 
   constructor(private api: SubscriptionApiService, private snack: MatSnackBar, private route: ActivatedRoute) { }
 
@@ -32,11 +39,30 @@ export class PlanFeatureAssignmentComponent implements OnInit {
         this.plans = r.plans; this.features = r.feats.data; this.overview = r.overview;
         // ?plan=PLN000002 (from the Settings plan page) opens that plan directly
         const wanted = this.route.snapshot.queryParamMap.get('plan');
-        this.planId = this.plans.find(p => p.planId === wanted)?.planId || this.plans[0]?.planId || '';
+        const start = this.plans.find(p => p.planId === wanted);
+        this.tabIndex = start?.audience === 'DEF-CLIENT' ? 1 : 0;
+        this.planId = start?.planId || this.audiencePlans[0]?.planId || '';
         this.loadPlan();
       },
       error: err => { this.loading = false; this.error = SubscriptionApiService.errorMessage(err, 'Could not load assignments.'); },
     });
+  }
+
+  get audience(): 'DEF-USERS' | 'DEF-CLIENT' { return this.audiences[this.tabIndex].value; }
+  plansFor(aud: string): SubPlan[] { return this.plans.filter(p => p.audience === aud); }
+  get audiencePlans(): SubPlan[] { return this.plansFor(this.audience); }
+
+  /** tab change: asks before discarding edits and switches back if the user declines */
+  onTab(index: number, tabs: MatTabGroup): void {
+    if (index === this.tabIndex) { return; }
+    if (this.dirty && !confirm('Discard unsaved changes to this plan?')) {
+      tabs.selectedIndex = this.tabIndex;
+      return;
+    }
+    this.tabIndex = index;
+    this.planId = this.audiencePlans[0]?.planId || '';
+    this.saved = {}; this.draft = {};
+    this.loadPlan();
   }
 
   get plan(): SubPlan | undefined { return this.plans.find(p => p.planId === this.planId); }
@@ -74,11 +100,11 @@ export class PlanFeatureAssignmentComponent implements OnInit {
   }
   get enabledDraft(): number { return this.features.filter(f => this.draft[f.id]?.enabled).length; }
 
-  /** mat-select handler: asks before discarding edits and reverts the select if the user declines. */
-  onSelect(id: string, select: MatSelect): void {
+  /** plan buttons: asks before discarding edits and reverts the selection if the user declines. */
+  onSelect(id: string, group: MatButtonToggleGroup): void {
     if (id === this.planId) { return; }
     if (this.dirty && !confirm('Discard unsaved changes to this plan?')) {
-      select.value = this.planId;
+      group.value = this.planId;
       return;
     }
     this.planId = id;

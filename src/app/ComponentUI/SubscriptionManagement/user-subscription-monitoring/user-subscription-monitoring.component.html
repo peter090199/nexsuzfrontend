@@ -5,32 +5,182 @@
     <button mat-button (click)="load()">Retry</button>
 </div>
 
-<div class="stats">
-    <div class="stat"><div class="ico"><mat-icon>group</mat-icon></div>
-        <div><div class="val">{{ counts.all }}</div><div class="lbl">All users</div></div></div>
-    <div class="stat ok"><div class="ico"><mat-icon>check_circle</mat-icon></div>
-        <div><div class="val">{{ counts.active }}</div><div class="lbl">Active</div></div></div>
-    <div class="stat warn"><div class="ico"><mat-icon>schedule</mat-icon></div>
-        <div><div class="val">{{ counts.expiring_soon }}</div><div class="lbl">Expiring in 14 days</div></div></div>
-    <div class="stat bad"><div class="ico"><mat-icon>event_busy</mat-icon></div>
-        <div><div class="val">{{ counts.expired + counts.suspended }}</div><div class="lbl">Expired / suspended</div></div></div>
+<!-- ============================================================ summary -->
+<div class="usm-stats">
+    <mat-card class="usm-stat">
+        <mat-icon class="usm-stat-ic">group</mat-icon>
+        <div><div class="usm-stat-val">{{ counts.all }}</div><div class="usm-stat-lbl">All users</div></div>
+    </mat-card>
+    <mat-card class="usm-stat ok">
+        <mat-icon class="usm-stat-ic">check_circle</mat-icon>
+        <div><div class="usm-stat-val">{{ counts.active }}</div><div class="usm-stat-lbl">Active</div></div>
+    </mat-card>
+    <mat-card class="usm-stat warn">
+        <mat-icon class="usm-stat-ic">schedule</mat-icon>
+        <div><div class="usm-stat-val">{{ counts.expiring_soon }}</div><div class="usm-stat-lbl">Expiring in 14 days</div></div>
+    </mat-card>
+    <mat-card class="usm-stat bad">
+        <mat-icon class="usm-stat-ic">event_busy</mat-icon>
+        <div><div class="usm-stat-val">{{ counts.expired + counts.suspended }}</div><div class="usm-stat-lbl">Expired / suspended</div></div>
+    </mat-card>
 </div>
 
-<div class="panel">
-    <div class="toolbar">
-        <mat-form-field appearance="outline" floatLabel="never">
+<!-- ============================================================ payments -->
+<mat-card class="usm-card" data-testid="payments-panel">
+    <mat-card-header>
+        <mat-icon mat-card-avatar class="usm-avatar">payments</mat-icon>
+        <mat-card-title>Payments
+            <mat-chip-list class="inline-chips" [selectable]="false" *ngIf="pendingCount">
+                <mat-chip color="accent" selected disableRipple>{{ pendingCount }} waiting</mat-chip>
+            </mat-chip-list>
+        </mat-card-title>
+        <mat-card-subtitle>Check that the money arrived (e.g. in the GCash account) before verifying: verifying activates or renews the plan.</mat-card-subtitle>
+    </mat-card-header>
+
+    <div class="usm-toolbar">
+        <mat-form-field appearance="outline">
+            <mat-label>Status</mat-label>
+            <mat-select [(ngModel)]="paymentStatus" (selectionChange)="loadPayments()">
+                <mat-option value="pending">Waiting for verification</mat-option>
+                <mat-option value="awaiting_payment">Open PayMongo checkout</mat-option>
+                <mat-option value="verified">Paid &amp; activated</mat-option>
+                <mat-option value="failed">Failed</mat-option>
+                <mat-option value="expired">Expired</mat-option>
+                <mat-option value="rejected">Rejected</mat-option>
+                <mat-option value="cancelled">Cancelled by buyer</mat-option>
+                <mat-option value="">All</mat-option>
+            </mat-select>
+        </mat-form-field>
+        <mat-form-field appearance="outline">
+            <mat-label>Gateway</mat-label>
+            <mat-select [(ngModel)]="paymentGateway" (selectionChange)="loadPayments()">
+                <mat-option value="">All</mat-option>
+                <mat-option value="manual">GCash QR (manual)</mat-option>
+                <mat-option value="paymongo">PayMongo</mat-option>
+            </mat-select>
+        </mat-form-field>
+        <span class="usm-spacer"></span>
+        <a mat-stroked-button color="primary" [routerLink]="['/' + role, 'paymentgateway']"><mat-icon>settings</mat-icon> Payment gateway</a>
+    </div>
+    <p class="usm-totals mat-caption" *ngIf="paymentTotals">
+        Paid &amp; activated: {{ paymentTotals.verified }} (₱{{ paymentTotals.verified_total | number:'1.2-2' }}) · open PayMongo checkouts: {{ paymentTotals.awaiting_payment }}
+    </p>
+
+    <div class="state error" *ngIf="paymentsError" role="alert"><mat-icon>error_outline</mat-icon> {{ paymentsError }}
+        <button mat-button (click)="loadPayments()">Retry</button></div>
+    <mat-progress-bar mode="indeterminate" *ngIf="paymentsLoading"></mat-progress-bar>
+
+    <mat-table [dataSource]="payments" multiTemplateDataRows class="usm-table pay-table" *ngIf="payments.length">
+        <ng-container matColumnDef="who">
+            <mat-header-cell *matHeaderCellDef>Buyer</mat-header-cell>
+            <mat-cell *matCellDef="let p" data-label="Buyer">
+                <div class="cell-stack"><strong>{{ p.name || p.code }}</strong>
+                    <span class="mat-caption">{{ p.email }} · {{ p.role === 'DEF-CLIENT' ? 'Recruiter' : 'Job seeker' }}</span></div>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="plan">
+            <mat-header-cell *matHeaderCellDef>Plan</mat-header-cell>
+            <mat-cell *matCellDef="let p" data-label="Plan">
+                <div class="cell-stack"><strong>{{ p.plan_name }}</strong>
+                    <span class="mat-caption">₱{{ p.amount | number:'1.2-2' }} {{ p.currency }} · {{ p.kind }}</span></div>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="method">
+            <mat-header-cell *matHeaderCellDef>Method / reference</mat-header-cell>
+            <mat-cell *matCellDef="let p" data-label="Method">
+                <div class="cell-stack"><span>{{ p.gateway === 'paymongo' ? 'PayMongo' : 'GCash QR' }}</span>
+                    <span class="mat-caption mono">{{ p.reference_no }}</span>
+                    <span class="mat-caption" *ngIf="p.gateway_payment_id">{{ p.gateway_payment_id }}{{ p.livemode === false ? ' (TEST)' : '' }}</span></div>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="submitted">
+            <mat-header-cell *matHeaderCellDef>Submitted</mat-header-cell>
+            <mat-cell *matCellDef="let p" data-label="Submitted">
+                <div class="cell-stack"><span>{{ p.submitted_at | date:'medium' }}</span><span class="mat-caption mono">{{ p.payment_no }}</span></div>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="status">
+            <mat-header-cell *matHeaderCellDef>Status</mat-header-cell>
+            <mat-cell *matCellDef="let p" data-label="Status">
+                <div class="cell-stack">
+                    <mat-chip-list [selectable]="false"><mat-chip [color]="payColor(p.status)" [selected]="!!payColor(p.status)" disableRipple>{{ payLabels[p.status] || p.status }}</mat-chip></mat-chip-list>
+                    <span class="mat-caption" *ngIf="p.remarks">{{ p.remarks }}</span>
+                </div>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+            <mat-header-cell *matHeaderCellDef class="actions-cell">Actions</mat-header-cell>
+            <mat-cell *matCellDef="let p" class="actions-cell">
+                <button mat-icon-button *ngIf="p.has_proof" matTooltip="View proof" aria-label="View proof" (click)="showProof(p)"><mat-icon>image</mat-icon></button>
+                <button mat-icon-button matTooltip="History" aria-label="History" (click)="toggleEvents(p)"><mat-icon>history</mat-icon></button>
+                <button mat-icon-button *ngIf="p.status === 'awaiting_payment'" matTooltip="Check with PayMongo" aria-label="Check with PayMongo"
+                    [disabled]="busyPayment === p.id" (click)="sync(p)"><mat-icon>sync</mat-icon></button>
+                <ng-container *ngIf="p.status === 'pending' && rejecting !== p.id">
+                    <button mat-flat-button color="primary" [disabled]="busyPayment === p.id" (click)="verify(p)">Verify</button>
+                    <button mat-stroked-button color="warn" [disabled]="busyPayment === p.id" (click)="startReject(p)">Reject</button>
+                </ng-container>
+            </mat-cell>
+        </ng-container>
+        <!-- expanded row: reject reason / history -->
+        <ng-container matColumnDef="detail">
+            <mat-cell *matCellDef="let p" class="detail-cell">
+                <div class="reject-row" *ngIf="rejecting === p.id">
+                    <mat-form-field appearance="outline" class="reject-field"><mat-label>Reason for rejecting</mat-label>
+                        <input matInput [(ngModel)]="rejectReason" maxlength="255" placeholder="e.g. no matching payment"></mat-form-field>
+                    <button mat-flat-button color="warn" [disabled]="rejectReason.trim().length < 3 || busyPayment === p.id" (click)="confirmReject(p)">Reject</button>
+                    <button mat-button (click)="rejecting = null">Back</button>
+                </div>
+                <mat-list dense class="events" *ngIf="eventsFor === p.id">
+                    <div mat-subheader>Status history</div>
+                    <mat-list-item *ngFor="let e of events">
+                        <mat-icon mat-list-icon>radio_button_checked</mat-icon>
+                        <div mat-line><strong>{{ e.event }}</strong> · {{ e.from_status || '—' }} → {{ e.to_status }} · {{ e.actor }}</div>
+                        <div mat-line class="mat-caption">{{ e.created_at | date:'medium' }}<ng-container *ngIf="e.note"> · {{ e.note }}</ng-container></div>
+                    </mat-list-item>
+                    <mat-list-item *ngIf="!events.length"><div mat-line class="mat-caption">No history.</div></mat-list-item>
+                </mat-list>
+            </mat-cell>
+        </ng-container>
+
+        <mat-header-row *matHeaderRowDef="payColumns"></mat-header-row>
+        <mat-row *matRowDef="let p; columns: payColumns"></mat-row>
+        <mat-row *matRowDef="let p; columns: ['detail']; when: isOpen" class="detail-row"></mat-row>
+    </mat-table>
+    <p class="usm-empty mat-body" *ngIf="!paymentsLoading && !paymentsError && !payments.length">No payments here.</p>
+</mat-card>
+
+<!-- proof viewer -->
+<div class="proof-overlay" *ngIf="proofUrl" (click)="closeProof()" role="dialog" aria-label="Payment proof">
+    <mat-card class="proof-box" (click)="$event.stopPropagation()">
+        <mat-card-header><mat-card-title>Payment proof</mat-card-title></mat-card-header>
+        <img mat-card-image [src]="proofUrl" alt="Payment proof">
+        <mat-card-actions align="end"><button mat-flat-button color="primary" (click)="closeProof()">Close</button></mat-card-actions>
+    </mat-card>
+</div>
+
+<!-- ============================================================ subscribers -->
+<mat-card class="usm-card">
+    <mat-card-header>
+        <mat-icon mat-card-avatar class="usm-avatar">monitoring</mat-icon>
+        <mat-card-title>Subscribers</mat-card-title>
+        <mat-card-subtitle>{{ total }} {{ total === 1 ? 'account' : 'accounts' }}</mat-card-subtitle>
+    </mat-card-header>
+
+    <div class="usm-toolbar">
+        <mat-form-field appearance="outline" class="grow">
+            <mat-label>Search</mat-label>
             <mat-icon matPrefix>search</mat-icon>
-            <input matInput [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Search name or email">
+            <input matInput [(ngModel)]="search" (ngModelChange)="onSearch()" placeholder="Name or email">
             <button mat-icon-button matSuffix *ngIf="search" (click)="search = ''; onSearch()" aria-label="Clear search"><mat-icon>close</mat-icon></button>
         </mat-form-field>
-        <mat-form-field appearance="outline" class="small">
+        <mat-form-field appearance="outline">
             <mat-label>Plan</mat-label>
             <mat-select [(ngModel)]="planFilter" (selectionChange)="filterChanged()">
                 <mat-option value="">All plans</mat-option>
                 <mat-option *ngFor="let p of plans" [value]="p.planId">{{ p.plan_name }}</mat-option>
             </mat-select>
         </mat-form-field>
-        <mat-form-field appearance="outline" class="small">
+        <mat-form-field appearance="outline">
             <mat-label>Status</mat-label>
             <mat-select [(ngModel)]="statusFilter" (selectionChange)="filterChanged()">
                 <mat-option value="">All</mat-option>
@@ -41,47 +191,58 @@
                 <mat-option value="none">No subscription</mat-option>
             </mat-select>
         </mat-form-field>
-        <button mat-button (click)="clear()"><mat-icon>filter_alt_off</mat-icon> Reset</button>
+        <button mat-stroked-button (click)="clear()"><mat-icon>filter_alt_off</mat-icon> Reset</button>
     </div>
     <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
 
-    <div class="table-wrap">
-        <table class="sub-table">
-            <thead>
-                <tr><th>User</th><th>Plan</th><th>Status</th><th>Expires</th><th class="hide-md">Payment</th><th class="actions">Actions</th></tr>
-            </thead>
-            <tbody>
-                <tr *ngFor="let s of rows">
-                    <td data-label="User">
-                        <div class="who"><div class="av">{{ initials(s.name) }}</div>
-                            <div><strong>{{ s.name }}</strong><small>{{ s.email }}</small></div></div>
-                    </td>
-                    <td data-label="Plan"><span class="pill info" *ngIf="s.plan">{{ s.plan }}</span><span *ngIf="!s.plan">—</span></td>
-                    <td data-label="Status"><span class="pill cap" [ngClass]="pillClass(s)">{{ s.status === 'none' ? 'No subscription' : s.status }}</span></td>
-                    <td data-label="Expires">
-                        <ng-container *ngIf="s.end; else dash">
-                            {{ s.end | date:'mediumDate' }}
-                            <small class="left" *ngIf="s.days_left !== null" [class.soon]="s.days_left <= 14">{{ s.days_left }} days left</small>
-                        </ng-container>
-                        <ng-template #dash>—</ng-template>
-                    </td>
-                    <td data-label="Payment" class="hide-md">{{ s.payment_method || '—' }}</td>
-                    <td class="actions">
-                        <button mat-icon-button matTooltip="View details" (click)="act(s, 'details')"><mat-icon>visibility</mat-icon></button>
-                        <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="More actions"><mat-icon>more_vert</mat-icon></button>
-                        <mat-menu #menu="matMenu">
-                            <button mat-menu-item (click)="act(s, 'change')"><mat-icon>swap_horiz</mat-icon> Change plan</button>
-                            <button mat-menu-item (click)="act(s, 'extend')" [disabled]="s.status === 'none' || s.status === 'suspended'"><mat-icon>update</mat-icon> Extend subscription</button>
-                            <button mat-menu-item (click)="act(s, 'history')"><mat-icon>history</mat-icon> Subscription history</button>
-                            <button mat-menu-item *ngIf="s.status !== 'suspended'" (click)="act(s, 'suspend')" [disabled]="s.status !== 'active'"><mat-icon>pause_circle</mat-icon> Suspend</button>
-                            <button mat-menu-item *ngIf="s.status === 'suspended'" (click)="act(s, 'reactivate')"><mat-icon>play_circle</mat-icon> Reactivate</button>
-                        </mat-menu>
-                    </td>
-                </tr>
-                <tr *ngIf="!loading && !rows.length"><td class="empty" colspan="6">No users match your filters.</td></tr>
-            </tbody>
-        </table>
-    </div>
+    <mat-table [dataSource]="rows" class="usm-table sub-mat-table">
+        <ng-container matColumnDef="user">
+            <mat-header-cell *matHeaderCellDef>User</mat-header-cell>
+            <mat-cell *matCellDef="let s" data-label="User">
+                <div class="who"><div class="av">{{ initials(s.name) }}</div>
+                    <div class="cell-stack"><strong>{{ s.name }}</strong><span class="mat-caption">{{ s.email }}</span></div></div>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="plan">
+            <mat-header-cell *matHeaderCellDef>Plan</mat-header-cell>
+            <mat-cell *matCellDef="let s" data-label="Plan">{{ s.plan || '—' }}</mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="status">
+            <mat-header-cell *matHeaderCellDef>Status</mat-header-cell>
+            <mat-cell *matCellDef="let s" data-label="Status">
+                <mat-chip-list [selectable]="false"><mat-chip class="cap" [color]="subColor(s)" [selected]="!!subColor(s)" disableRipple>{{ s.status === 'none' ? 'No subscription' : s.status }}</mat-chip></mat-chip-list>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="expires">
+            <mat-header-cell *matHeaderCellDef>Expires</mat-header-cell>
+            <mat-cell *matCellDef="let s" data-label="Expires">
+                <div class="cell-stack" *ngIf="s.end; else dash"><span>{{ s.end | date:'mediumDate' }}</span>
+                    <span class="mat-caption left" *ngIf="s.days_left !== null" [class.soon]="s.days_left <= 14">{{ s.days_left }} days left</span></div>
+                <ng-template #dash>—</ng-template>
+            </mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="payment">
+            <mat-header-cell *matHeaderCellDef class="hide-md">Payment</mat-header-cell>
+            <mat-cell *matCellDef="let s" data-label="Payment" class="hide-md">{{ s.payment_method || '—' }}</mat-cell>
+        </ng-container>
+        <ng-container matColumnDef="actions">
+            <mat-header-cell *matHeaderCellDef class="actions-cell">Actions</mat-header-cell>
+            <mat-cell *matCellDef="let s" class="actions-cell">
+                <button mat-icon-button matTooltip="View details" aria-label="View details" (click)="act(s, 'details')"><mat-icon>visibility</mat-icon></button>
+                <button mat-icon-button [matMenuTriggerFor]="menu" aria-label="More actions"><mat-icon>more_vert</mat-icon></button>
+                <mat-menu #menu="matMenu">
+                    <button mat-menu-item (click)="act(s, 'change')"><mat-icon>swap_horiz</mat-icon> Change plan</button>
+                    <button mat-menu-item (click)="act(s, 'extend')" [disabled]="s.status === 'none' || s.status === 'suspended'"><mat-icon>update</mat-icon> Extend subscription</button>
+                    <button mat-menu-item (click)="act(s, 'history')"><mat-icon>history</mat-icon> Subscription history</button>
+                    <button mat-menu-item *ngIf="s.status !== 'suspended'" (click)="act(s, 'suspend')" [disabled]="s.status !== 'active'"><mat-icon>pause_circle</mat-icon> Suspend</button>
+                    <button mat-menu-item *ngIf="s.status === 'suspended'" (click)="act(s, 'reactivate')"><mat-icon>play_circle</mat-icon> Reactivate</button>
+                </mat-menu>
+            </mat-cell>
+        </ng-container>
+        <mat-header-row *matHeaderRowDef="subColumns"></mat-header-row>
+        <mat-row *matRowDef="let s; columns: subColumns"></mat-row>
+    </mat-table>
+    <p class="usm-empty mat-body" *ngIf="!loading && !rows.length">No users match your filters.</p>
     <mat-paginator [length]="total" [pageSize]="pageSize" [pageIndex]="pageIndex"
         [pageSizeOptions]="[8, 16, 32]" (page)="onPage($event)" showFirstLastButtons></mat-paginator>
-</div>
+</mat-card>

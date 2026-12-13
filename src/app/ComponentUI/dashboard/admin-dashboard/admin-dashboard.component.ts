@@ -166,6 +166,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
         { label: 'Subscription plans', icon: 'workspace_premium', route: 'subscriptionplans' },
         { label: 'Subscribers', icon: 'monitoring', route: 'usersubscriptionmonitoring' },
         { label: 'Subscription reports', icon: 'insights', route: 'subscriptionreports' },
+        { label: 'Payment gateway', icon: 'account_balance', route: 'paymentgateway' },
         { label: 'Database', icon: 'storage', route: 'database' },
         { label: 'Email settings', icon: 'forward_to_inbox', route: 'emailconfig' },
         { label: 'Menus', icon: 'menu_open', route: 'menu' },
@@ -181,6 +182,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
         { label: 'Plan feature assignment', icon: 'checklist', route: 'planfeatureassignment' },
         { label: 'Subscribers', icon: 'monitoring', route: 'usersubscriptionmonitoring' },
         { label: 'Subscription reports', icon: 'insights', route: 'subscriptionreports' },
+        { label: 'Payment gateway', icon: 'account_balance', route: 'paymentgateway' },
         { label: 'Plan features', icon: 'checklist', route: 'featuresplan' },
         { label: 'Translation plans', icon: 'translate', route: 'translationplans' },
         { label: 'Messages', icon: 'chat_bubble_outline', route: 'message' },
@@ -189,7 +191,7 @@ export class AdminDashboardComponent implements OnInit, OnDestroy {
       ];
     const restricted = this.role === 'DEF-ADMIN' || this.role === 'DEF-CLIENT';
     const allowed = restricted ? all.filter(a => !this.HIDDEN_SHORTCUTS.includes(a.route)) : all;
-    return this.role === 'DEF-CLIENT' ? allowed.filter(a => a.route !== 'translationplans') : allowed;
+    return this.role === 'DEF-CLIENT' ? allowed.filter(a => a.route !== 'translationplans' && a.route !== 'paymentgateway') : allowed;
   }
 
   // ------------------------------------------------------------------ helpers used by the template

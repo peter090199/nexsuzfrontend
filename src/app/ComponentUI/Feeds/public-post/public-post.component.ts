@@ -12,7 +12,8 @@ import {
 } from '@angular/core';
 
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
+import { normalizeTopic } from 'src/app/ComponentSharedUI/Public/post-topics';
 
 import { Subject, Subscription, forkJoin } from 'rxjs';
 import { takeUntil, finalize } from 'rxjs/operators';
@@ -95,7 +96,9 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
     private alert: NotificationsService,
     private profileImages: ProfileImageService,
     private lightbox: ImageLightboxService,
-    private shareActions: PostShareActions
+    private shareActions: PostShareActions,
+    private route: ActivatedRoute,
+    private router: Router
   ) { }
 
   hoverVisible = false;
@@ -110,8 +113,21 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
       if (url === undefined) { return; }
       this.posts = this.posts.map(p => p.is_owner ? { ...p, photo_pic: url } : p);
     });
-    this.loadPosts();
+    // the feed, or the posts about one topic (?topic=): reloads whenever the topic in the address changes
+    this.route.queryParamMap.pipe(takeUntil(this.destroy$)).subscribe(params => {
+      const topic = normalizeTopic(params.get('topic') || '');
+      if (topic === this.topic && this.loadSeq > 0) { return; }
+      this.topic = topic;
+      this.newPostsQueue = [];
+      this.newPostsAvailable = false;
+      this.loadPosts();
+    });
     this.listenRealtime();
+  }
+
+  /** back to the full feed */
+  clearTopic(): void {
+    this.router.navigate([], { relativeTo: this.route, queryParams: { topic: null }, queryParamsHandling: 'merge' });
   }
 
   ngAfterViewInit(): void {
@@ -133,13 +149,19 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   private page = 1;
   private readonly perPage = 10;
 
+  /** ?topic=Leadership (a topic clicked under a post): the feed shows the posts about it */
+  topic = '';
+  private loadSeq = 0;
+
   loadPosts(silent = false): void {
     this.page = 1;
     this.loadError = '';
     if (!silent) { this.isLoadingPosts = true; }
+    const seq = ++this.loadSeq;   // switching topics quickly: an older answer never replaces a newer one
 
-    this.postService.getFeed(1, this.perPage).subscribe({
+    this.postService.getFeed(1, this.perPage, this.topic).subscribe({
       next: (res: any) => {
+        if (seq !== this.loadSeq) { return; }
         this.isLoadingPosts = false;
         if (!res?.success) {
           this.loadError = res?.message || 'We could not load your feed.';
@@ -149,6 +171,7 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
         this.hasMore = (res.data || []).length >= this.perPage;
       },
       error: (err) => {
+        if (seq !== this.loadSeq) { return; }
         this.isLoadingPosts = false;
         this.loadError = err?.error?.message || 'We could not load your feed. Please check your connection.';
       }
@@ -159,9 +182,11 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
     if (this.loadingMore) { return; }
     this.loadingMore = true;
 
-    this.postService.getFeed(this.page + 1, this.perPage).subscribe({
+    const seq = this.loadSeq;
+    this.postService.getFeed(this.page + 1, this.perPage, this.topic).subscribe({
       next: (res: any) => {
         this.loadingMore = false;
+        if (seq !== this.loadSeq) { return; }   // the topic changed meanwhile
         if (!res?.success) { return; }
         this.page++;
         this.posts = [...this.posts, ...this.mapPosts(res.data)];
@@ -218,6 +243,7 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
     this.realtimeSub = this.echoService.newPost$
       .pipe(takeUntil(this.destroy$))
       .subscribe(post => {
+        if (this.topic) { return; }   // a live post may not be about this topic: the topic list stays as it is
         this.newPostsQueue.unshift(this.formatPost(post));
         this.newPostsAvailable = true;
       });
@@ -410,6 +436,7 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
       updated_at: fresh.updated_at,
       images: fresh.images,
       videos: fresh.videos,
+      topics: fresh.topics ?? [],
       expanded: false
     };
     this.posts = [...this.posts];   // new array reference so the list re-renders immediately

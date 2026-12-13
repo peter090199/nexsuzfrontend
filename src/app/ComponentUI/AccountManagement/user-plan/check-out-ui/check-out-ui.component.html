@@ -15,6 +15,38 @@
         <mat-icon>arrow_back</mat-icon> Back
     </button>
 
+    <!-- Back from PayMongo: the status shown is the one the server got from PayMongo -->
+    <div class="state-card" *ngIf="returnPayment || checkingReturn" [class.success]="returnPayment?.status === 'verified'">
+        <ng-container *ngIf="returnPayment?.status === 'verified'; else notYet">
+            <mat-icon class="state-icon ok">check_circle</mat-icon>
+            <h2>Payment confirmed</h2>
+            <p>PayMongo confirmed your payment for <strong>{{ returnPayment.plan_name }}</strong>. Your plan is now active.</p>
+            <p class="muted">Payment no. {{ returnPayment.payment_no }}</p>
+            <button mat-flat-button class="btn-primary" (click)="goToDashboard()">Go to dashboard</button>
+        </ng-container>
+        <ng-template #notYet>
+            <ng-container *ngIf="checkingReturn">
+                <app-nx-loader text="Checking your payment with PayMongo…"></app-nx-loader>
+            </ng-container>
+            <ng-container *ngIf="!checkingReturn">
+                <mat-icon class="state-icon warn">{{ returnPayment?.status === 'pending' ? 'hourglass_top' : 'info' }}</mat-icon>
+                <h2 [ngSwitch]="returnPayment?.status">
+                    <span *ngSwitchCase="'awaiting_payment'">Payment not received yet</span>
+                    <span *ngSwitchCase="'pending'">Payment under review</span>
+                    <span *ngSwitchCase="'expired'">Checkout closed</span>
+                    <span *ngSwitchCase="'failed'">Payment failed</span>
+                    <span *ngSwitchDefault>Payment status unavailable</span>
+                </h2>
+                <p [ngSwitch]="returnPayment?.status">
+                    <span *ngSwitchCase="'awaiting_payment'">PayMongo has not confirmed this payment. If you paid, it is activated automatically once PayMongo confirms it; you can check again under Settings → Subscription Plan.</span>
+                    <span *ngSwitchCase="'pending'">An administrator is checking this payment. Your plan is activated after the review.</span>
+                    <span *ngSwitchDefault>No payment was taken for this checkout. You can choose a payment method again below.</span>
+                </p>
+                <button mat-stroked-button (click)="dismissReturn()">Back to checkout</button>
+            </ng-container>
+        </ng-template>
+    </div>
+
     <!-- Loading -->
     <div class="state-card" *ngIf="isLoading">
         <app-nx-loader text="Loading your plan…"></app-nx-loader>
@@ -24,12 +56,21 @@
     <div class="state-card" *ngIf="planNotFound && !isLoading">
         <mat-icon class="state-icon warn">error_outline</mat-icon>
         <h2>Plan unavailable</h2>
-        <p>The selected plan doesn't exist or is no longer available.</p>
+        <p>{{ planUnavailableReason || "The selected plan doesn't exist or is no longer available." }}</p>
         <button mat-flat-button class="btn-primary" (click)="viewPlans()">View available plans</button>
     </div>
 
     <!-- Success -->
-    <div class="state-card success" *ngIf="isSuccess">
+    <div class="state-card success" *ngIf="isSuccess && isPending">
+        <mat-icon class="state-icon ok">hourglass_top</mat-icon>
+        <h2>Payment submitted</h2>
+        <p>We received your GCash payment details for <strong>{{ plan?.plan_name }}</strong>
+            (ref. {{ referenceNo }}). Your plan is activated as soon as an administrator verifies the payment.</p>
+        <p class="muted" *ngIf="successData?.payment_no">Payment no. {{ successData.payment_no }}. You can follow it under Settings → Subscription Plan.</p>
+        <button mat-flat-button class="btn-primary" (click)="goToDashboard()">Go to dashboard</button>
+    </div>
+
+    <div class="state-card success" *ngIf="isSuccess && !isPending">
         <mat-icon class="state-icon ok">check_circle</mat-icon>
         <h2>You're subscribed!</h2>
         <p>Your <strong>{{ plan?.plan_name }}</strong> plan is now active.</p>
@@ -38,13 +79,24 @@
     </div>
 
     <!-- Checkout -->
-    <div class="co-grid" *ngIf="plan && !isSuccess && !isLoading">
+    <div class="co-grid" *ngIf="details && !isSuccess && !isLoading && !returnPayment && !checkingReturn">
 
         <!-- LEFT -->
         <div class="co-left">
 
             <h1 class="co-title">Complete your subscription</h1>
             <p class="co-sub">Review your details and choose how you'd like to pay.</p>
+
+            <div class="error-box" *ngIf="!details.can_purchase" role="alert">
+                <mat-icon>block</mat-icon> {{ details.blocked_reason || 'This plan cannot be purchased with this account.' }}
+            </div>
+            <div class="notice-box" *ngIf="openPayment" role="status">
+                <mat-icon>hourglass_top</mat-icon>
+                <span>You have a payment in progress (no. {{ openPayment.payment_no }}, {{ openPayment.plan_name }}).
+                    <ng-container *ngIf="openPayment.status === 'pending'">It must be verified or cancelled before you can pay again.</ng-container>
+                    <ng-container *ngIf="openPayment.status === 'awaiting_payment'">Starting a new payment closes the unpaid PayMongo checkout.</ng-container>
+                </span>
+            </div>
 
             <!-- Account -->
             <section class="card" style="animation-delay:.05s">
@@ -63,7 +115,7 @@
             </section>
 
             <!-- Payment -->
-            <section class="card" style="animation-delay:.12s">
+            <section class="card" style="animation-delay:.12s" *ngIf="details.can_purchase">
                 <h3><span class="step">2</span> Payment method</h3>
 
                 <div class="free-note" *ngIf="isFree">
@@ -71,26 +123,72 @@
                     No payment required for this plan.
                 </div>
 
-                <div class="pay-list" role="radiogroup" aria-label="Payment method" *ngIf="!isFree">
-                    <button type="button" class="pay-option" *ngFor="let m of paymentMethods" role="radio"
+                <div class="free-note warn" *ngIf="!isFree && !methods.length">
+                    <mat-icon>info</mat-icon>
+                    Online payment is not available right now. Please try again later or contact support.
+                </div>
+
+                <div class="pay-list" role="radiogroup" aria-label="Payment method" *ngIf="!isFree && methods.length">
+                    <button type="button" class="pay-option" *ngFor="let m of methods" role="radio"
                         [attr.aria-checked]="selectedPayment === m.value" [class.selected]="selectedPayment === m.value"
                         (click)="selectPayment(m.value)">
-                        <span class="pay-icon"><mat-icon>{{ m.icon }}</mat-icon></span>
+                        <span class="pay-icon"><mat-icon>{{ m.manual ? 'qr_code_2' : (m.value === 'paymongo_card' ? 'credit_card' : 'account_balance_wallet') }}</mat-icon></span>
                         <span class="pay-text">
                             <strong>{{ m.label }}</strong>
-                            <small>{{ m.hint }}</small>
+                            <small>{{ m.manual ? 'Scan the QR, pay, then send the reference and a screenshot' : 'Pay on PayMongo’s secure page' }}</small>
                         </span>
+                        <span class="test-badge" *ngIf="m.test_mode">TEST</span>
                         <span class="radio-dot"></span>
                     </button>
                 </div>
-                <div class="field-error" *ngIf="submitted && paymentInvalid">
+                <div class="field-error" *ngIf="submitted && paymentInvalid && methods.length">
                     <mat-icon>error</mat-icon> Please select a payment method.
+                </div>
+
+                <!-- GCash QR: manual verification -->
+                <div class="gcash-box" *ngIf="isManual && selectedMethod?.gcash as g">
+                    <img class="gcash-qr" [src]="g.qr_url" alt="GCash QR code">
+                    <div class="gcash-info">
+                        <div class="gcash-amount">Pay exactly <strong>₱{{ total | number:'1.2-2' }}</strong></div>
+                        <div *ngIf="g.account_name">Account name: <strong>{{ g.account_name }}</strong></div>
+                        <div *ngIf="g.account_number" class="muted">Number: {{ g.account_number }}</div>
+                        <p class="gcash-instructions" *ngIf="g.instructions">{{ g.instructions }}</p>
+                    </div>
+                </div>
+
+                <ng-container *ngIf="isManual">
+                    <mat-form-field appearance="outline" class="ref-field">
+                        <mat-label>GCash reference number</mat-label>
+                        <input matInput [(ngModel)]="referenceNo" maxlength="100" autocomplete="off"
+                            placeholder="From your GCash receipt" (input)="errorMessage = ''">
+                        <mat-hint>Your plan is activated after we verify this payment.</mat-hint>
+                    </mat-form-field>
+                    <div class="field-error" *ngIf="submitted && referenceInvalid">
+                        <mat-icon>error</mat-icon> Enter the reference (4–100 letters or digits).
+                    </div>
+
+                    <div class="proof-field">
+                        <label class="proof-label" for="proofInput"><mat-icon>upload_file</mat-icon>
+                            {{ proofFile ? proofFile.name : 'Upload payment screenshot (PNG, JPG or WEBP, max 5 MB)' }}</label>
+                        <input id="proofInput" type="file" accept="image/png,image/jpeg,image/webp" (change)="onProof($event)">
+                    </div>
+                    <div class="field-error" *ngIf="proofError || (submitted && proofInvalid)">
+                        <mat-icon>error</mat-icon> {{ proofError || 'Upload a screenshot or photo of your payment.' }}
+                    </div>
+                </ng-container>
+
+                <!-- PayMongo -->
+                <div class="free-note" *ngIf="selectedMethod && !selectedMethod.manual">
+                    <mat-icon>open_in_new</mat-icon>
+                    <span>You'll pay ₱{{ total | number:'1.2-2' }} on PayMongo's secure page. Your plan is activated when PayMongo confirms the payment.
+                        <ng-container *ngIf="selectedMethod.instructions"><br>{{ selectedMethod.instructions }}</ng-container></span>
                 </div>
             </section>
 
             <!-- Agreement -->
-            <section class="card" style="animation-delay:.19s">
+            <section class="card" style="animation-delay:.19s" *ngIf="details.can_purchase">
                 <h3><span class="step">3</span> Review &amp; agree</h3>
+                <p class="terms-text" *ngIf="details.terms">{{ details.terms }}</p>
                 <mat-checkbox [(ngModel)]="agreed" class="agree">
                     I agree to the
                     <a (click)="openTerms(); $event.stopPropagation()">Terms of Use</a> and
@@ -101,7 +199,7 @@
                 </div>
             </section>
 
-            <div class="cta-mobile">
+            <div class="cta-mobile" *ngIf="details.can_purchase">
                 <div class="mobile-total"><span>Total due today</span><strong>₱{{ total | number:'1.2-2' }}</strong></div>
                 <ng-container *ngTemplateOutlet="ctaTpl"></ng-container>
             </div>
@@ -113,39 +211,40 @@
             <section class="card summary" style="animation-delay:.1s">
 
                 <div class="sum-head">
-                    <span class="plan-badge">{{ plan.tag }}</span>
+                    <span class="plan-badge" *ngIf="plan.tag">{{ plan.tag }}</span>
+                    <span class="plan-badge aud">{{ plan.audience_label }} plan</span>
                     <h2>{{ plan.plan_name }}</h2>
                     <p class="plan-desc" *ngIf="plan.description">{{ plan.description }}</p>
                     <div class="plan-price">
-                        ₱{{ price | number:'1.2-2' }}<small> / {{ plan.tagmonthYear | lowercase }}</small>
+                        ₱{{ price | number:'1.2-2' }}<small> / {{ billingLabel | lowercase }}</small>
                     </div>
                 </div>
 
                 <div class="features" *ngIf="plan.features?.length">
                     <div class="features-title">What's included</div>
                     <div class="feature" *ngFor="let f of plan.features">
-                        <mat-icon>check_circle</mat-icon><span>{{ f.feature_name }}</span>
+                        <mat-icon>check_circle</mat-icon><span>{{ f.name }}<ng-container *ngIf="f.detail"> · {{ f.detail }}</ng-container></span>
                     </div>
                 </div>
 
                 <div class="lines">
-                    <div class="line"><span>Billing period</span><strong>{{ plan.tagmonthYear }}</strong></div>
+                    <div class="line"><span>Plan code</span><strong>{{ plan.planId }}</strong></div>
+                    <div class="line"><span>Billing period</span><strong>{{ billingLabel }}</strong></div>
                     <div class="line"><span>Subscription</span><strong>₱{{ price | number:'1.2-2' }}</strong></div>
                     <div class="line discount" *ngIf="discount > 0">
                         <span>Discount</span><strong>−₱{{ discount | number:'1.2-2' }}</strong>
                     </div>
-                    <div class="line"><span>Subtotal</span><strong>₱{{ subtotal | number:'1.2-2' }}</strong></div>
-                    <div class="line"><span>VAT ({{ vatRate * 100 }}%)</span><strong>₱{{ vat | number:'1.2-2' }}</strong></div>
+                    <div class="line" *ngIf="tax > 0"><span>Tax</span><strong>₱{{ tax | number:'1.2-2' }}</strong></div>
                     <div class="line total"><span>Total due today</span><strong>₱{{ total | number:'1.2-2' }}</strong></div>
                 </div>
 
                 <div class="renewal">
                     <mat-icon>event_repeat</mat-icon>
-                    <span>Access runs for one month, until <strong>{{ periodEnd | date:'mediumDate' }}</strong>.
-                        Change or upgrade your plan anytime.</span>
+                    <span>Access runs for one {{ details.plan.billing === 'yearly' ? 'year' : 'month' }} from activation (about
+                        <strong>{{ periodEnd | date:'mediumDate' }}</strong> if activated today).</span>
                 </div>
 
-                <div class="cta-desktop">
+                <div class="cta-desktop" *ngIf="details.can_purchase">
                     <ng-container *ngTemplateOutlet="ctaTpl"></ng-container>
                 </div>
             </section>
@@ -159,15 +258,19 @@
                 <mat-icon>error_outline</mat-icon> {{ errorMessage }}
             </div>
 
-            <button mat-flat-button class="btn-primary cta" (click)="subscribe()" [disabled]="isSubmitting">
+            <button mat-flat-button class="btn-primary cta" (click)="subscribe()"
+                [disabled]="isSubmitting || (!isFree && !methods.length) || openPayment?.status === 'pending'">
                 <mat-spinner *ngIf="isSubmitting" diameter="20"></mat-spinner>
-                <ng-container *ngIf="!isSubmitting"><mat-icon>lock</mat-icon> Complete Subscription</ng-container>
+                <ng-container *ngIf="!isSubmitting">
+                    <mat-icon>lock</mat-icon>
+                    {{ isFree ? 'Activate free plan' : (selectedMethod && !selectedMethod.manual ? 'Continue to PayMongo' : 'Submit payment') }}
+                </ng-container>
                 <span *ngIf="isSubmitting">Processing…</span>
             </button>
 
             <div class="secure-note">
                 <mat-icon>verified_user</mat-icon>
-                <span>Secure, encrypted checkout. We never store your card details.</span>
+                <span>Card and wallet payments are handled by PayMongo. NEXSUZ never sees or stores your card details.</span>
             </div>
             <div class="legal">
                 By subscribing you accept our <a (click)="openTerms()">Terms</a> and

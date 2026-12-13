@@ -33,6 +33,24 @@
     <button mat-stroked-button color="primary" type="button" (click)="load()">Try again</button>
   </mat-card>
 
+  <!-- ===== MY PLAN (recruiters) ===== -->
+  <mat-card class="plan-card" *ngIf="plan" data-testid="dash-plan">
+    <div class="plan-main">
+      <mat-icon>workspace_premium</mat-icon>
+      <div>
+        <b>{{ plan.plan_name || 'No plan' }}</b>
+        <small>{{ plan.status }} · {{ plan.is_free ? 'Free' : ('₱' + (plan.price | number:'1.2-2') + (plan.billing === 'yearly' ? ' / year' : ' / month')) }}</small>
+      </div>
+    </div>
+    <div class="plan-facts">
+      <span *ngIf="plan.start_date">Started {{ plan.start_date | date:'mediumDate' }}</span>
+      <span>{{ plan.expires_at ? ('Expires ' + (plan.expires_at | date:'mediumDate') + ' · ' + plan.days_remaining + ' days left') : 'No expiration' }}</span>
+      <span *ngIf="postings">Job postings: {{ postings.used }}{{ postings.unlimited ? ' · Unlimited' : ' / ' + postings.limit + ' (' + postings.remaining + ' left)' }}</span>
+      <span>{{ plan.features?.length || 0 }} features included</span>
+    </div>
+    <button mat-stroked-button color="primary" type="button" (click)="goToPlan()">{{ plan.can_upgrade ? 'Upgrade / renew' : 'View plan' }}</button>
+  </mat-card>
+
   <!-- ===== LOADING ===== -->
   <ng-container *ngIf="loading">
     <section class="stats">

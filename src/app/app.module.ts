@@ -193,6 +193,7 @@ import { SubscriptionPlansComponent } from './ComponentUI/SubscriptionManagement
 import { FeatureManagementComponent } from './ComponentUI/SubscriptionManagement/feature-management/feature-management.component';
 import { PlanFeatureAssignmentComponent } from './ComponentUI/SubscriptionManagement/plan-feature-assignment/plan-feature-assignment.component';
 import { UserSubscriptionMonitoringComponent } from './ComponentUI/SubscriptionManagement/user-subscription-monitoring/user-subscription-monitoring.component';
+import { PaymentGatewayComponent } from './ComponentUI/SubscriptionManagement/payment-gateway/payment-gateway.component';
 import { SubscriptionReportsComponent } from './ComponentUI/SubscriptionManagement/subscription-reports/subscription-reports.component';
 import { PlanDialogComponent } from './ComponentUI/SubscriptionManagement/dialogs/plan-dialog.component';
 import { FeatureDialogComponent } from './ComponentUI/SubscriptionManagement/dialogs/feature-dialog.component';
@@ -224,6 +225,7 @@ import { PublicJobApplyComponent } from './ComponentSharedUI/Jobs/public-job-app
 import { PublicRecruiterComponent } from './ComponentSharedUI/Jobs/public-recruiter/public-recruiter.component';
 import { ShareJobDialogComponent } from './ComponentSharedUI/Jobs/share-job-dialog/share-job-dialog.component';
 import { ExpandableTextComponent } from './ComponentSharedUI/Public/expandable-text/expandable-text.component';
+import { PostTopicsComponent } from './ComponentSharedUI/Public/post-topics/post-topics.component';
 import { SharedPostPreviewComponent } from './ComponentSharedUI/Public/shared-post-preview/shared-post-preview.component';
 import { PostShareDialogComponent } from './ComponentSharedUI/Public/post-share-dialog/post-share-dialog.component';
 import { PostPageComponent } from './ComponentUI/Feeds/post-page/post-page.component';
@@ -411,6 +413,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     FeatureManagementComponent,
     PlanFeatureAssignmentComponent,
     UserSubscriptionMonitoringComponent,
+    PaymentGatewayComponent,
     SubscriptionReportsComponent,
     PlanDialogComponent,
     FeatureDialogComponent,
@@ -440,6 +443,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     ShareJobDialogComponent,
     SharedPostPreviewComponent,
     ExpandableTextComponent,
+    PostTopicsComponent,
     PostShareDialogComponent,
     PostPageComponent
   ],

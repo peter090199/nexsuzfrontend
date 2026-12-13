@@ -2,13 +2,12 @@
     <div class="container">
 
         <div class="pricing-header">
-            <span class="eyebrow">Pricing</span>
             <h1 class="pricing-title">Choose the plan that <span>grows with you</span></h1>
             <p class="pricing-subtitle">Select the best plan that suits your needs.</p>
 
             <!-- Audience tabs -->
             <div class="audience" role="tablist" aria-label="Plans for">
-                <button type="button" role="tab" *ngFor="let a of audiences" [class.on]="audience === a.id"
+                <button type="button" role="tab" *ngFor="let a of visibleAudiences" [class.on]="audience === a.id"
                     [attr.aria-selected]="audience === a.id" (click)="setAudience(a.id)">
                     <mat-icon>{{ a.icon }}</mat-icon>{{ a.label }}
                 </button>
@@ -94,12 +93,17 @@
                 <div class="feature-title">{{ featureTitle(i) }}</div>
 
                 <ul class="feature-list">
-                    <li class="feature" *ngFor="let f of ownFeatures(plan)">
+                    <li class="feature" *ngFor="let f of shownFeatures(plan)">
                         <mat-icon *ngIf="!isOffRow(f); else off">check_circle</mat-icon>
                         <ng-template #off><mat-icon class="x">cancel</mat-icon></ng-template>
                         <span>{{ f.feature_name }}<b class="detail" *ngIf="featureDetail(f)"> · {{ featureDetail(f) }}</b></span>
                     </li>
                 </ul>
+                <button type="button" class="see-all" *ngIf="ownFeatures(plan).length > featurePreview" (click)="toggleFeatures(plan.planId)"
+                    [attr.aria-expanded]="!!expanded[plan.planId]">
+                    {{ expanded[plan.planId] ? 'Show less' : 'See all ' + ownFeatures(plan).length + ' features' }}
+                    <mat-icon>{{ expanded[plan.planId] ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
             </article>
 
             <!-- Enterprise: quoted, not a database plan -->
@@ -126,8 +130,13 @@
             </article>
         </div>
 
-        <!-- Comparison -->
-        <div class="compare" id="compare-plans" *ngIf="!isLoading && !hasError && rows.length && plans.length > 1">
+        <!-- Comparison: opened on request -->
+        <div class="compare-toggle" *ngIf="!isLoading && !hasError && rows.length && plans.length > 1">
+            <button type="button" (click)="showCompare = !showCompare" [attr.aria-expanded]="showCompare" aria-controls="compare-plans">
+                <mat-icon>{{ showCompare ? 'expand_less' : 'table_chart' }}</mat-icon>{{ showCompare ? 'Hide comparison' : 'Compare all features' }}
+            </button>
+        </div>
+        <div class="compare" id="compare-plans" *ngIf="showCompare && !isLoading && !hasError && rows.length && plans.length > 1">
             <div class="compare-head">
                 <h2>Compare plans</h2>
                 <p>Rows that differ between plans are highlighted.</p>
@@ -162,15 +171,6 @@
                 <a href="javascript:void(0)" (click)="contactSales()">contact sales</a>.</p>
         </div>
 
-        <!-- Trust strip -->
-        <div class="trust-strip" *ngIf="!isLoading && plans.length">
-            <div><mat-icon>shield</mat-icon><span><b>Secure &amp; verified</b>Protected accounts and verified company
-                    profiles.</span></div>
-            <div><mat-icon>schedule</mat-icon><span><b>Cancel anytime</b>No lock-in contracts. Change plans whenever you
-                    like.</span></div>
-            <div><mat-icon>support_agent</mat-icon><span><b>Human support</b>Our team replies within 24 hours on every
-                    plan.</span></div>
-        </div>
 
         <!-- FAQ -->
         <div class="faq" *ngIf="!isLoading && plans.length">

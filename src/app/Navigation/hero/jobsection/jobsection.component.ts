@@ -86,6 +86,9 @@ export class JobsectionComponent implements OnInit, OnDestroy {
   private jobSearch$ = new Subject<void>();
   private jobSearchSub?: Subscription;
   private jobRequestSeq = 0;
+  /** the keyword the list on screen was loaded for; a debounced keyup with the same text asks nothing */
+  private loadedSearchText: string | null = null;
+  readonly jobsPerPage = 12;
   readonly postedAgo = PublicJobsService.postedAgo;
 
   onlinePeople: Person[] = [];
@@ -123,7 +126,9 @@ export class JobsectionComponent implements OnInit, OnDestroy {
 
   ngOnInit(): void {
     // typing in the job search asks the API once the person pauses
-    this.jobSearchSub = this.jobSearch$.pipe(debounceTime(400)).subscribe(() => this.getActiveJobsByCode(1));
+    this.jobSearchSub = this.jobSearch$.pipe(debounceTime(400)).subscribe(() => {
+      if (this.searchText.trim() !== this.loadedSearchText) { this.getActiveJobsByCode(1); }
+    });
     this.currentUserCode = this.authService.getAuthCode();
     this.code = this.route.snapshot.paramMap.get('code') || window.location.href.split('/').pop() || '';
     this.getActiveJobsByCode();
@@ -166,23 +171,32 @@ export class JobsectionComponent implements OnInit, OnDestroy {
     const seq = ++this.jobRequestSeq;   // a slower, older search must never overwrite a newer one
     try {
       page === 1 ? (this.isLoading = true) : (this.isLoadingMore = true);
+      const q = this.searchType === 'jobs' ? this.searchText.trim() : '';
+      if (page === 1) { this.loadedSearchText = q; }
       const res = await firstValueFrom(this.publicJobs.list({
-        q: this.searchType === 'jobs' ? this.searchText : '',
+        q,
         location: this.locationText,
         ...this.filters,
         page,
-        per_page: 12,
+        per_page: this.jobsPerPage,
       }));
       if (seq !== this.jobRequestSeq) { return; }
 
       if (res?.success) {
-        const mapped = res.data.data.map((job: any) => this.mapJob(job));
-        this.jobs = page === 1 ? mapped : [...this.jobs, ...mapped];
-        this.filteredJobs = [...this.jobs];
-        this.currentPage = res.data.current_page;
-        this.lastPage = res.data.last_page;
-        this.hasMore = !!res.data.next_page_url;
-        this.totalJobs = res.data.total ?? this.jobs.length;
+        const mapped: Job[] = res.data.data.map((job: any) => this.mapJob(job));
+        if (page === 1) {
+          this.jobs = mapped;
+        } else {
+          // a job posted while browsing shifts the pages by one: never show the same card twice
+          const seen = new Set(this.jobs.map(j => j.transNo));
+          this.jobs = [...this.jobs, ...mapped.filter(j => !seen.has(j.transNo))];
+        }
+        this.filteredJobs = this.jobs;
+        const meta = res.meta ?? res.data;
+        this.currentPage = meta.current_page;
+        this.lastPage = meta.last_page;
+        this.hasMore = res.meta ? res.meta.has_more : !!res.data.next_page_url;
+        this.totalJobs = meta.total ?? this.jobs.length;
         if (res.filters) { this.filterOptions = res.filters; }
       }
     } catch (error) {
@@ -208,6 +222,9 @@ export class JobsectionComponent implements OnInit, OnDestroy {
     this.locationText = '';
     this.getActiveJobsByCode(1);
   }
+
+  /** keeps existing cards in place when the next page is appended */
+  trackByJob(_: number, job: Job): string { return job.transNo; }
 
   /** the public, shareable job page */
   jobLink(job: Job): any[] | null { return job.slug ? ['/jobs', job.slug] : null; }
@@ -243,7 +260,7 @@ export class JobsectionComponent implements OnInit, OnDestroy {
   }
 
   loadMore(): void {
-    if (this.isLoadingMore) return;
+    if (this.isLoading || this.isLoadingMore) return;
 
     if (this.searchType === 'jobs') {
       if (!this.hasMore) return;

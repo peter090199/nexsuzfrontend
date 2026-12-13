@@ -4,6 +4,18 @@
       New Posts
     </button>
 
+  <!-- posts about one topic (a topic clicked under a post) -->
+  <div class="topic-banner" *ngIf="topic" role="status" data-testid="topic-banner">
+    <span class="tb-icon" aria-hidden="true"><mat-icon>tag</mat-icon></span>
+    <div class="tb-text">
+      <small>Posts about</small>
+      <strong>#{{ topic }}</strong>
+    </div>
+    <button mat-stroked-button color="primary" type="button" class="tb-clear" (click)="clearTopic()">
+      <mat-icon>close</mat-icon> All posts
+    </button>
+  </div>
+
   <div class="feed-state" *ngIf="isLoadingPosts">
     <app-nx-loader mode="inline" text="Loading your feed…"></app-nx-loader>
   </div>
@@ -15,8 +27,14 @@
   <!-- the same card as "Start a post" (the global nx-card look), centred, and it scales from phone to desktop -->
   <mat-card class="feed-empty nx-card" *ngIf="!isLoadingPosts && !loadError && !posts.length" role="status" data-testid="no-posts">
     <div class="empty-icon" aria-hidden="true"><mat-icon>forum</mat-icon></div>
-    <h3>No posts yet</h3>
-    <p>Share an update or connect with people to see posts here.</p>
+    <ng-container *ngIf="!topic; else noTopicPosts">
+      <h3>No posts yet</h3>
+      <p>Share an update or connect with people to see posts here.</p>
+    </ng-container>
+    <ng-template #noTopicPosts>
+      <h3>No posts about #{{ topic }} yet</h3>
+      <p>Be the first: start a post and add #{{ topic }} as a topic.</p>
+    </ng-template>
   </mat-card>
 
   <mat-card *ngFor="let post of posts">
@@ -93,6 +111,9 @@
     <!-- VIDEOS -->
     <video *ngFor="let v of post.videos" #videoEl controls [src]="v.path_url">
     </video>
+
+    <!-- TOPICS: open the posts about each one -->
+    <app-post-topics [topics]="post.topics"></app-post-topics>
 
     <!-- REACTION AND COMMENT COUNTS -->
     <div class="counts" *ngIf="post.reaction_summary?.total || post.comments_count || post.shares_count">

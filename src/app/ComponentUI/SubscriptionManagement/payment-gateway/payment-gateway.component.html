@@ -1,0 +1,166 @@
+<app-sub-page-header title="Payment Gateway" section="Settings"
+    subtitle="GCash QR and PayMongo: what buyers can pay with at checkout."></app-sub-page-header>
+
+<div class="state error" *ngIf="error" role="alert"><mat-icon>error_outline</mat-icon> {{ error }}</div>
+<app-nx-loader *ngIf="loading && !s" text="Loading payment settings…"></app-nx-loader>
+
+<mat-tab-group *ngIf="s" animationDuration="0ms" class="pg-tabs">
+
+    <!-- ===================================================== GCash QR -->
+    <mat-tab>
+        <ng-template mat-tab-label><mat-icon class="tab-ic" [attr.aria-label]="'GCash QR'" matTooltip="GCash QR">qr_code_2</mat-icon><span class="tab-text">GCash QR</span></ng-template>
+        <div class="pg-grid">
+            <section class="panel">
+                <h3>QR image</h3>
+                <div class="qr-frame">
+                    <img *ngIf="qrPreview || s.gcash.qr_url as src" [src]="qrPreview || s.gcash.qr_url" alt="GCash QR preview">
+                    <div class="qr-empty" *ngIf="!qrPreview && !s.gcash.qr_url"><mat-icon>qr_code_2</mat-icon>No QR uploaded</div>
+                </div>
+                <div class="hint" *ngIf="qrPreview">Preview of the new image. It replaces the current one only when you save it.</div>
+                <div class="row-actions">
+                    <label class="mat-stroked-button file-btn" mat-stroked-button>
+                        <mat-icon>upload</mat-icon> {{ s.gcash.qr_url ? 'Replace QR' : 'Upload QR' }}
+                        <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onQr($event)">
+                    </label>
+                    <button mat-flat-button color="primary" *ngIf="qrPreview" (click)="uploadQr()" [disabled]="busy === 'qr'">Save image</button>
+                    <button mat-button *ngIf="qrPreview" (click)="cancelQr()">Cancel</button>
+                    <button mat-button color="warn" *ngIf="s.gcash.qr_url && !qrPreview" (click)="removeQr()" [disabled]="busy === 'qr'"><mat-icon>delete</mat-icon> Remove</button>
+                </div>
+                <div class="hint">PNG, JPG or WEBP, up to 2 MB, at least 150 × 150 px.</div>
+            </section>
+
+            <section class="panel">
+                <h3>Details shown at checkout</h3>
+                <mat-slide-toggle color="primary" [(ngModel)]="gcash.enabled" [disabled]="!s.gcash.qr_url">Offer GCash QR at checkout</mat-slide-toggle>
+                <div class="hint" *ngIf="!s.gcash.qr_url">Upload a QR image first.</div>
+                <div class="form-2">
+                    <mat-form-field appearance="outline"><mat-label>Payment method name</mat-label><input matInput [(ngModel)]="gcash.method_name" maxlength="60"></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>GCash account name</mat-label><input matInput [(ngModel)]="gcash.account_name" maxlength="100"></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Account number (optional)</mat-label><input matInput [(ngModel)]="gcash.account_number" maxlength="20">
+                        <mat-hint>Buyers only see the last 4 digits.</mat-hint></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Display order</mat-label><input matInput type="number" min="1" max="99" [(ngModel)]="gcash.sort"></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Minimum amount (₱)</mat-label><input matInput type="number" min="1" [(ngModel)]="gcash.min_amount"></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Maximum amount (₱, optional)</mat-label><input matInput type="number" min="1" [(ngModel)]="gcash.max_amount"></mat-form-field>
+                </div>
+                <mat-form-field appearance="outline" class="full"><mat-label>Payment instructions</mat-label>
+                    <textarea matInput rows="4" maxlength="2000" [(ngModel)]="gcash.instructions" placeholder="e.g. Open GCash → Pay QR → scan → enter the exact amount → keep the receipt."></textarea></mat-form-field>
+                <div class="foot">
+                    <span class="hint" *ngIf="s.gcash.updated_at">Last updated {{ s.gcash.updated_at | date:'medium' }} by {{ s.gcash.updated_by }}</span>
+                    <button mat-flat-button color="primary" (click)="saveGcash()" [disabled]="busy === 'gcash'">Save</button>
+                </div>
+                <div class="note"><mat-icon>info</mat-icon> A static QR can't confirm payments by itself. Each GCash QR payment waits in
+                    <a [routerLink]="['/' + role, 'usersubscriptionmonitoring']">Subscriber Monitoring → Payments</a> until an administrator checks it against the GCash transaction.</div>
+            </section>
+        </div>
+    </mat-tab>
+
+    <!-- ===================================================== PayMongo -->
+    <mat-tab>
+        <ng-template mat-tab-label><mat-icon class="tab-ic" [attr.aria-label]="'PayMongo'" matTooltip="PayMongo">account_balance</mat-icon><span class="tab-text">PayMongo</span></ng-template>
+        <div class="pg-grid pm-grid">
+            <section class="panel">
+                <h3>Gateway <span class="env" [class.live]="s.paymongo.environment === 'live'">{{ s.paymongo.environment | uppercase }}</span></h3>
+                <div class="status-line">
+                    <span [class.ok]="s.paymongo.secret_key_set"><mat-icon>{{ s.paymongo.secret_key_set ? 'check_circle' : 'cancel' }}</mat-icon> Secret key</span>
+                    <span [class.ok]="s.paymongo.webhook_secret_set"><mat-icon>{{ s.paymongo.webhook_secret_set ? 'check_circle' : 'cancel' }}</mat-icon> Webhook secret</span>
+                </div>
+                <mat-slide-toggle color="primary" [(ngModel)]="paymongo.enabled" [disabled]="!s.paymongo.secret_key_set">Offer PayMongo at checkout</mat-slide-toggle>
+                <div class="methods">
+                    <div class="lbl">Payment methods</div>
+                    <mat-checkbox *ngFor="let m of s.paymongo.available_methods" color="primary"
+                        [checked]="paymongo.methods.includes(m.value)" (change)="toggleMethod(m.value, $event.checked)">{{ m.label }}</mat-checkbox>
+                    <div class="hint">Only switch on methods that are activated on your PayMongo account.</div>
+                </div>
+                <div class="form-2">
+                    <mat-form-field appearance="outline"><mat-label>Currency</mat-label><input matInput value="PHP" disabled></mat-form-field>
+                    <mat-form-field appearance="outline"><mat-label>Display order</mat-label><input matInput type="number" min="1" max="99" [(ngModel)]="paymongo.sort"></mat-form-field>
+                </div>
+                <mat-form-field appearance="outline" class="full"><mat-label>Payment instructions</mat-label>
+                    <textarea matInput rows="3" maxlength="2000" [(ngModel)]="paymongo.instructions"></textarea></mat-form-field>
+                <div class="foot">
+                    <span class="hint" *ngIf="s.paymongo.updated_at">Last updated {{ s.paymongo.updated_at | date:'medium' }} by {{ s.paymongo.updated_by }}</span>
+                    <button mat-stroked-button (click)="testPaymongo()" [disabled]="busy === 'test' || !s.paymongo.secret_key_set"><mat-icon>wifi_tethering</mat-icon> Test connection</button>
+                    <button mat-flat-button color="primary" (click)="savePaymongo()" [disabled]="busy === 'paymongo'">Save</button>
+                </div>
+                <div class="test-result" *ngIf="s.paymongo.last_test as t" [class.ok]="t.ok">
+                    <mat-icon>{{ t.ok ? 'check_circle' : 'error' }}</mat-icon>
+                    <span>{{ t.message }} <small>({{ t.environment | uppercase }}, {{ t.at | date:'medium' }})</small></span>
+                </div>
+                <div class="webhook">
+                    <div class="lbl">Webhook URL (add it in the PayMongo dashboard, event <code>checkout_session.payment.paid</code>)</div>
+                    <div class="copy-row"><code>{{ s.paymongo.webhook_url }}</code><button mat-icon-button (click)="copy(s.paymongo.webhook_url)" aria-label="Copy webhook URL"><mat-icon>content_copy</mat-icon></button></div>
+                    <div class="hint">PayMongo must reach this address over HTTPS. Payments are also re-checked with PayMongo every 5 minutes, and when a buyer returns.</div>
+                </div>
+            </section>
+
+            <section class="panel">
+                <h3>API keys</h3>
+                <ng-container *ngIf="isMaster; else noKeys">
+                    <mat-button-toggle-group [(ngModel)]="cred.credentials_environment" aria-label="Key environment">
+                        <mat-button-toggle value="test">Test keys</mat-button-toggle>
+                        <mat-button-toggle value="live">Live keys</mat-button-toggle>
+                    </mat-button-toggle-group>
+                    <div class="stored" *ngIf="s.paymongo.credentials?.[cred.credentials_environment] as c">
+                        <div><span>Public key</span><code>{{ c.public_key || 'not set' }}</code><button mat-icon-button *ngIf="c.public_key" (click)="clearKey('public_key')" aria-label="Delete public key"><mat-icon>delete</mat-icon></button></div>
+                        <div><span>Secret key</span><code>{{ c.secret_key || 'not set' }}</code><button mat-icon-button *ngIf="c.secret_key" (click)="clearKey('secret_key')" aria-label="Delete secret key"><mat-icon>delete</mat-icon></button></div>
+                        <div><span>Webhook secret</span><code>{{ c.webhook_secret || 'not set' }}</code><button mat-icon-button *ngIf="c.webhook_secret" (click)="clearKey('webhook_secret')" aria-label="Delete webhook secret"><mat-icon>delete</mat-icon></button></div>
+                    </div>
+                    <mat-form-field appearance="outline" class="full"><mat-label>New public key ({{ cred.credentials_environment === 'live' ? 'pk_live_' : 'pk_test_' }}…)</mat-label>
+                        <input matInput [(ngModel)]="cred.public_key" autocomplete="off" spellcheck="false"></mat-form-field>
+                    <mat-form-field appearance="outline" class="full"><mat-label>New secret key ({{ cred.credentials_environment === 'live' ? 'sk_live_' : 'sk_test_' }}…)</mat-label>
+                        <input matInput type="password" [(ngModel)]="cred.secret_key" autocomplete="new-password" spellcheck="false"></mat-form-field>
+                    <mat-form-field appearance="outline" class="full"><mat-label>New webhook signing secret (whsk_…)</mat-label>
+                        <input matInput type="password" [(ngModel)]="cred.webhook_secret" autocomplete="new-password" spellcheck="false"></mat-form-field>
+                    <div class="lbl">Active environment</div>
+                    <mat-radio-group [(ngModel)]="cred.environment" class="env-radio">
+                        <mat-radio-button value="test">TEST (no real money)</mat-radio-button>
+                        <mat-radio-button value="live">LIVE (real payments)</mat-radio-button>
+                    </mat-radio-group>
+                    <div class="foot">
+                        <span class="hint">Blank fields keep the stored key. Keys are encrypted and never shown again.</span>
+                        <button mat-flat-button color="primary" (click)="saveCredentials()" [disabled]="busy === 'cred'">Save keys</button>
+                    </div>
+                </ng-container>
+                <ng-template #noKeys>
+                    <div class="note"><mat-icon>lock</mat-icon> API keys and the TEST/LIVE switch are managed by the master administrator.
+                        Keys are set for {{ s.paymongo.environment | uppercase }}: secret key {{ s.paymongo.secret_key_set ? 'yes' : 'no' }}, webhook secret {{ s.paymongo.webhook_secret_set ? 'yes' : 'no' }}.</div>
+                </ng-template>
+            </section>
+        </div>
+    </mat-tab>
+
+    <!-- ===================================================== methods & terms -->
+    <mat-tab>
+        <ng-template mat-tab-label><mat-icon class="tab-ic" [attr.aria-label]="'Methods &amp; terms'" matTooltip="Methods &amp; terms">payments</mat-icon><span class="tab-text">Methods &amp; terms</span></ng-template>
+        <div class="pg-grid">
+            <section class="panel">
+                <h3>What checkout shows now</h3>
+                <div class="table-wrap"><table class="mt">
+                    <tr><th>Method</th><th>Verification</th><th>Status</th></tr>
+                    <tr><td>{{ s.gcash.method_name || 'GCash QR' }}</td><td>Manual (administrator)</td>
+                        <td><span class="pill" [class.on]="s.gcash.enabled && s.gcash.qr_url">{{ s.gcash.enabled && s.gcash.qr_url ? 'Shown' : 'Hidden' }}</span></td></tr>
+                    <tr *ngFor="let m of s.paymongo.available_methods"><td>{{ m.label }} (PayMongo)</td><td>Automatic (PayMongo)</td>
+                        <td><span class="pill" [class.on]="s.paymongo.enabled && s.paymongo.secret_key_set && s.paymongo.methods.includes(m.value)">
+                            {{ s.paymongo.enabled && s.paymongo.secret_key_set && s.paymongo.methods.includes(m.value) ? 'Shown' : 'Hidden' }}</span></td></tr>
+                </table></div>
+                <div class="hint">PayPal and other methods with no integration are not offered.</div>
+            </section>
+            <section class="panel">
+                <h3>Checkout terms</h3>
+                <mat-form-field appearance="outline" class="full"><mat-label>Terms shown above the agreement checkbox</mat-label>
+                    <textarea matInput rows="8" maxlength="5000" [(ngModel)]="terms"></textarea></mat-form-field>
+                <div class="foot"><button mat-flat-button color="primary" (click)="saveTerms()" [disabled]="busy === 'terms'">Save</button></div>
+            </section>
+        </div>
+    </mat-tab>
+
+    <!-- ===================================================== transactions -->
+    <mat-tab>
+        <ng-template mat-tab-label><mat-icon class="tab-ic" [attr.aria-label]="'Transactions'" matTooltip="Transactions">receipt_long</mat-icon><span class="tab-text">Transactions</span></ng-template>
+        <section class="panel">
+            <h3>Transaction history</h3>
+            <p>All payments (GCash QR and PayMongo), with proof, verification and the full status history, are listed in Subscriber Monitoring.</p>
+            <a mat-flat-button color="primary" [routerLink]="['/' + role, 'usersubscriptionmonitoring']"><mat-icon>receipt_long</mat-icon> Open payments</a>
+        </section>
+    </mat-tab>
+</mat-tab-group>

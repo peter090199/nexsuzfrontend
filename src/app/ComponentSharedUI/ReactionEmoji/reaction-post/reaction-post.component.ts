@@ -1,5 +1,7 @@
 import { Component, Inject, OnInit } from '@angular/core';
-import { MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { SharedRoutinesService } from 'src/app/services/Function/shared-routines.service';
+import { ProfileService } from 'src/app/services/Profile/profile.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
 import { ClientsService } from 'src/app/services/Networking/clients.service';
@@ -19,7 +21,8 @@ export class ReactionPostComponent implements OnInit {
 
   constructor(private reactionService: ReactionEmojiService, private authService: AuthService,
     @Inject(MAT_DIALOG_DATA) public data: any, private alert: NotificationsService, private clientsService: ClientsService,
-    private commentService: CommentService,
+    private commentService: CommentService, private sharedRoutines: SharedRoutinesService,
+    private dialogRef: MatDialogRef<ReactionPostComponent>, private profile: ProfileService,
   ) {
     if (data && typeof data === 'object') {
       this.target = { type: data.type, ref: data.ref };
@@ -98,12 +101,13 @@ getReactionByPostId(): void {
   });
 }
 
+  /** every reactor once, each carrying the reaction they gave (for the badge on their photo) */
   get allPersons() {
     const map = new Map<number, any>();
     for (const group of this.react) {
       for (const person of group.person) {
         if (!map.has(person.code)) {
-          map.set(person.code, person);
+          map.set(person.code, { ...person, reaction: group.reaction });
         }
       }
     }
@@ -113,14 +117,37 @@ getReactionByPostId(): void {
     return this.react.reduce((acc, cur) => acc + cur.count, 0);
   }
 
-  reactionLabel(reactionGroup: any): string {
-    const emoji = this.reactionIconMap[reactionGroup.reaction] || '👍';
-    return `${emoji} ${reactionGroup.count}`;
+  /** 'All' or one reaction name: the tab that is open */
+  activeTab = 'All';
+
+  /** the rows of the open tab */
+  get visiblePeople(): any[] {
+    if (this.activeTab === 'All') { return this.allPersons; }
+    const group = this.react.find(g => g.reaction === this.activeTab);
+    return (group?.person || []).map((p: any) => ({ ...p, reaction: group.reaction }));
   }
 
+  emoji(reaction: string): string {
+    return this.reactionIconMap[reaction] || '👍';
+  }
+
+  reactionLabel(reactionGroup: any): string {
+    return `${this.emoji(reactionGroup.reaction)} ${reactionGroup.count}`;
+  }
+
+  trackByCode(_: number, person: any): any { return person.code; }
 
 
-  profile: any = [];
+  /** the reactor's profile page, for the signed-in role */
+  profileRoute(code: string | number): any[] {
+    return this.sharedRoutines.getProfileRoute(String(code));
+  }
+
+  /** close the popup when a profile link is followed */
+  close(): void {
+    this.dialogRef.close();
+  }
+
   AddConnect(code: string, fullName: string, follow_status: string, id: number): void {
     if (!code) {
       this.alert.toastrWarning('⚠️ No user code provided.');
@@ -156,7 +183,7 @@ getReactionByPostId(): void {
           next: (res: any) => {
             if (res.status === true || res.success === true) {
               this.alert.toastrSuccess(successAction);
-               this.getPeopleRecentActivity();
+              this.getReactionByPostId();   // the rows' Connect / Pending / Connected labels
             } else {
               this.alert.toastrError(res.message || 'Action failed.');
             }

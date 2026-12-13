@@ -26,4 +26,18 @@ describe('HomesectionComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('does not replay the intro once it played in this browser session', () => {
+    sessionStorage.setItem('nx.intro.v1', '1');
+    const again = TestBed.createComponent(HomesectionComponent);
+    again.componentInstance.ngOnInit();
+    expect(again.componentInstance.introShown).toBeFalse();
+    sessionStorage.removeItem('nx.intro.v1');
+  });
+
+  it('Skip intro hands over to the page', () => {
+    component.introShown = true;
+    component.skipIntro();
+    expect(component.introFading).toBeTrue();
+  });
 });

@@ -28,6 +28,49 @@ describe('HomeUIComponent', () => {
     expect(component).toBeTruthy();
   });
 
+  describe('profile card cover photo', () => {
+    const cover = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="home-cover"]') as HTMLImageElement | null;
+    const show = (profiles: any) => {
+      component.isMobile = false;
+      (component as any).isLoading = false;
+      component.profiles = profiles;
+      fixture.detectChanges();
+    };
+
+    it('shows my cover photo on the card', () => {
+      show({ fname: 'Ana', coverphoto: 'http://localhost:8000/storage/uploads/1/coverphoto/u/c.jpg' });
+      expect(cover()!.getAttribute('src')).toBe('http://localhost:8000/storage/uploads/1/coverphoto/u/c.jpg');
+      expect((fixture.nativeElement as HTMLElement).querySelector('.profile-cover.has-photo')).not.toBeNull();
+    });
+
+    it('a stored relative path becomes a full storage address', () => {
+      show({ coverphoto: 'uploads/1/coverphoto/u/c.jpg' });
+      expect(cover()!.getAttribute('src')).toMatch(/^https?:\/\/.+\/storage\/uploads\/1\/coverphoto\/u\/c\.jpg$/);
+    });
+
+    it('no cover, a removed one ("default.jpg") or one that fails to load keeps the gradient', () => {
+      for (const value of [null, '', 'default.jpg']) {
+        show({ coverphoto: value });
+        expect(cover()).toBeNull();
+      }
+      show({ coverphoto: 'uploads/x.jpg' });
+      component.coverFailed = true;
+      fixture.detectChanges();
+      expect(cover()).toBeNull();
+    });
+
+    it('a cover changed or removed in this session shows at once', () => {
+      show({ coverphoto: 'uploads/old.jpg' });
+      const images: any = (component as any).profileImages;
+      images.coverSubject.next('http://localhost:8000/storage/uploads/new.jpg');
+      fixture.detectChanges();
+      expect(cover()!.getAttribute('src')).toBe('http://localhost:8000/storage/uploads/new.jpg');
+      images.coverSubject.next(null);
+      fixture.detectChanges();
+      expect(cover()).toBeNull();
+    });
+  });
+
   describe('live feed refresh', () => {
     let api: jasmine.Spy;
     const card = (id: number, over: any = {}) => ({ id, caption: 'post ' + id, images: [], videos: [], comments: [], ...over });

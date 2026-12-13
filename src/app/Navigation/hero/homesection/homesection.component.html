@@ -1,7 +1,21 @@
+<!-- Cinematic intro: Earth from space flies in to the visitor's country, then the page. Once per session; Skip / scroll / Esc leave it. -->
+<div class="earth-intro" *ngIf="introShown" [class.fading]="introFading" role="region" aria-label="NEXSUZ intro">
+    <canvas #intro class="intro-canvas" aria-hidden="true"></canvas>
+    <div class="intro-brand" aria-hidden="true">NEXSUZ</div>
+    <div class="intro-country" *ngIf="introCountry" aria-live="polite">
+        <span class="intro-pin" aria-hidden="true"></span>{{ introCountry }}
+    </div>
+    <button type="button" class="intro-skip" (click)="skipIntro()">Skip intro</button>
+    <p class="intro-credit">NASA Blue Marble imagery (a still composite, not live), via NASA GIBS. We acknowledge the use of imagery provided by services from NASA's Global Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System (ESDIS). Country data: Natural Earth.</p>
+</div>
 <section class="hero-section-1">
+    <!-- Earth with the professional network: dotted continents, linked cities. Drawn by HomesectionComponent (canvas). -->
+    <canvas #earth class="earth-canvas" aria-hidden="true"></canvas>
     <div class="container">
         <div class="row align-items-center">
             <div class="col-lg-6 col-md-6 hero-content">
+                <!-- a dot rises from the Earth, flashes, and the welcome text zooms out of it -->
+                <span class="hero-spark" aria-hidden="true"></span>
                 <h1 class="hero-title">
                     Welcome to Nexsuz!<br>
                     <p class="hero-subtitle"> Your Home to your professional network</p>

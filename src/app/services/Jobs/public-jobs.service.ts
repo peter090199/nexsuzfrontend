@@ -70,6 +70,14 @@ export interface PublicRecruiter {
   recruiter: { name: string; profile_code: string } | null;
 }
 
+export interface PublicJobPageMeta {
+  current_page: number;
+  last_page: number;
+  per_page: number;
+  total: number;
+  has_more: boolean;
+}
+
 export interface PublicJobFilters {
   employment_type: string[];
   work_type: string[];
@@ -84,7 +92,8 @@ export interface PublicJobFilters {
 export class PublicJobsService {
   constructor(private http: HttpClient) { }
 
-  list(query: PublicJobQuery = {}): Observable<{ success: boolean; data: any; filters: PublicJobFilters }> {
+  /** one page of the board; `filters` is only sent with page 1 */
+  list(query: PublicJobQuery = {}): Observable<{ success: boolean; data: any; meta?: PublicJobPageMeta; filters: PublicJobFilters | null }> {
     let params = new HttpParams();
     Object.entries(query).forEach(([k, v]) => {
       if (v !== null && v !== undefined && String(v).trim() !== '') { params = params.set(k, String(v).trim()); }

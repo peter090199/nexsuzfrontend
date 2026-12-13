@@ -155,3 +155,39 @@
 
 /* icons never spill outside their own box (e.g. if the icon font is blocked or still loading) */
 .composer mat-icon { overflow: hidden; }
+
+/* =========================================
+   TOPICS (hashtags): chips + suggestions
+========================================= */
+.topics { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid #e3e9f3; border-radius: 14px; background: #fafcff; min-width: 0; }
+.topics-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.topics-title { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; color: #1b2a4a; }
+.topics-title mat-icon { font-size: 18px; width: 18px; height: 18px; color: #0a66c2; }
+.topics-count { font-size: 11px; color: #8a97b0; font-variant-numeric: tabular-nums; }
+.topic-box { display: block; min-width: 0; padding: 4px 8px; border: 1.5px solid #c5d0e0; border-radius: 12px; background: #fff; transition: border-color .2s, box-shadow .2s; }
+.topic-box:focus-within { border-color: #0a66c2; box-shadow: 0 0 0 3px rgba(10, 102, 194, .15); }
+.topic-box ::ng-deep .mat-chip-list-wrapper { margin: 0; gap: 6px; align-items: center; }
+.topic-box ::ng-deep .mat-chip-list-wrapper .mat-standard-chip { margin: 2px 0; }
+.topic-chip.mat-standard-chip { min-height: 30px; padding: 4px 6px 4px 12px; border-radius: 16px; background: #eaf3fc; color: #004182; font-size: 13px; font-weight: 700; max-width: 100%; }
+.topic-chip ::ng-deep .mat-chip-remove { color: #004182; opacity: .7; }
+.topic-chip ::ng-deep .mat-chip-remove:hover { opacity: 1; }
+.topic-input { flex: 1 0 160px; min-width: 0; min-height: 34px; margin: 2px 0; padding: 0 4px; border: 0; outline: 0; background: transparent; font: inherit; font-size: 14px; color: #1b2a4a; }
+.topic-input::placeholder { color: #8a97b0; }
+.topics-hint { font-size: 11px; color: #8a97b0; }
+
+.topic-groups { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.topic-group { flex: 0 1 auto; max-width: 100%; min-height: 30px; padding: 0 12px; border: 1px solid #d5deec; border-radius: 999px; background: #fff; color: #4a5a78; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s, color .2s; }
+.topic-group:hover { border-color: #0a66c2; color: #004182; }
+.topic-group.active { border-color: #0a66c2; background: #0a66c2; color: #fff; }
+
+.topic-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.topic-suggest { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; max-width: 100%; padding: 0 12px 0 6px; border: 1px dashed #9cc3ea; border-radius: 999px; background: #fff; color: #0a4a94; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; overflow-wrap: anywhere; transition: background .2s, border-color .2s; }
+.topic-suggest mat-icon { font-size: 16px; width: 16px; height: 16px; flex: none; }
+.topic-suggest:hover:not([disabled]) { background: #eaf3fc; border-style: solid; }
+.topic-suggest:focus-visible, .topic-group:focus-visible { outline: 2px solid #0a66c2; outline-offset: 2px; }
+
+@media (max-width: 600px) {
+  .topics { padding: 10px; }
+  .topic-input { flex-basis: 120px; font-size: 16px; }   /* 16px: phones don't zoom into the field */
+  .topic-suggest, .topic-group { min-height: 36px; }    /* thumb-sized */
+}

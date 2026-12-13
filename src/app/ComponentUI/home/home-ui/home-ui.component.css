@@ -11,8 +11,17 @@
 .home-grid > * { min-width: 0; }
 .home-center { display: flex; flex-direction: column; gap: 16px; max-width: 680px; width: 100%; margin: 0 auto; }
 
-/* Tablet: left rail + feed */
-@media (min-width: 768px) {
+/* Phones (320–767px): cards use the full screen width with an 8px gutter.
+   The app shell pads its content 16px on phones, so this page reaches 8px into it and adds no gutter of its own. */
+@media (max-width: 767.98px) {
+  .home-page { margin-left: -8px; margin-right: -8px; }
+  .home-grid.nx-container { padding-left: 0; padding-right: 0; }
+  .home-center { gap: 12px; }
+}
+
+/* Tablet: left rail + feed. Starts at 769px, where the component shows the left rail (isMobile is width <= 768),
+   so a 768px screen (iPad portrait) gets the full-width feed instead of the feed squeezed into the 240px rail column */
+@media (min-width: 769px) {
   .home-grid { grid-template-columns: minmax(0, 240px) minmax(0, 1fr); align-items: start; }
   .home-center { max-width: none; margin: 0; }
   .home-left { position: sticky; top: var(--nx-sticky-top, 12px); }
@@ -31,7 +40,8 @@
 
 /* ---------- Profile card ---------- */
 .profile-card { padding: 0; overflow: hidden; }
-.profile-cover { height: 84px; background: linear-gradient(135deg, var(--nx-navy), var(--nx-sky)); }
+.profile-cover { position: relative; height: 84px; overflow: hidden; background: linear-gradient(135deg, var(--nx-navy), var(--nx-sky)); }
+.profile-cover .cover-img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
 .profile-avatar { display: flex; justify-content: center; margin-top: -42px; position: relative; z-index: 1; }
 .avatar-container { width: 84px; height: 84px; cursor: pointer; }
 .profile-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; border: 4px solid #fff; background: #fff; box-shadow: 0 6px 16px rgba(11, 42, 91, .18); transition: transform .2s ease; }
@@ -118,3 +128,10 @@
 .shortcuts-chips .chip { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--nx-border); background: #fff; color: var(--nx-navy); font-size: 13px; font-weight: 600; text-decoration: none; box-shadow: 0 1px 3px rgba(11, 42, 91, .08); }
 .shortcuts-chips .chip mat-icon { font-size: 18px; width: 18px; height: 18px; color: var(--nx-navy-light); }
 .shortcuts-chips .chip:active { background: var(--nx-sky-soft); }
+
+/* "Add photo" / "Add video" on the composer card; the short word on the narrowest phones so the row never overflows */
+.action-btn .lbl-short { display: none; }
+@media (max-width: 400px), (min-width: 1200px) and (max-width: 1439.98px) {   /* small phones, and the narrow middle column of the 3-column layout */
+  .action-btn .lbl-long { display: none; }
+  .action-btn .lbl-short { display: inline; }
+}

@@ -181,3 +181,19 @@
 .plan-grid.few > .plan-box { flex: 0 1 300px; min-width: 250px; }
 .plan-grid.few > .empty-audience { flex: 1 1 100%; }
 @media (max-width: 640px) { .plan-grid.few > .plan-box { flex: 1 1 100%; } }
+
+/* cards slide in sideways on scroll (landing.component): keep them from causing a sideways scrollbar */
+.pricing-section { overflow-x: clip; }
+
+/* ===== SIMPLE PRICING ===== */
+.plan-tag { display: none; }                       /* the plan name is enough */
+.see-all { display: inline-flex; align-items: center; gap: 2px; margin-top: 6px; padding: 4px 0; border: 0; background: none;
+  color: var(--blue-500); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
+.see-all mat-icon { font-size: 18px; width: 18px; height: 18px; }
+.see-all:focus-visible { outline: 2px solid var(--blue-500); outline-offset: 2px; border-radius: 4px; }
+.compare-toggle { text-align: center; margin-top: 40px; }
+.compare-toggle button { display: inline-flex; align-items: center; gap: 8px; padding: 10px 22px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .7);
+  background: rgba(255, 255, 255, .14); color: #fff; font: inherit; font-weight: 600; cursor: pointer; transition: background .2s; }
+.compare-toggle button:hover { background: rgba(255, 255, 255, .26); }
+.compare-toggle button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.compare { margin-top: 20px; }

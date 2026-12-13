@@ -64,6 +64,7 @@ import { SubscriptionPlansComponent } from './ComponentUI/SubscriptionManagement
 import { FeatureManagementComponent } from './ComponentUI/SubscriptionManagement/feature-management/feature-management.component';
 import { PlanFeatureAssignmentComponent } from './ComponentUI/SubscriptionManagement/plan-feature-assignment/plan-feature-assignment.component';
 import { UserSubscriptionMonitoringComponent } from './ComponentUI/SubscriptionManagement/user-subscription-monitoring/user-subscription-monitoring.component';
+import { PaymentGatewayComponent } from './ComponentUI/SubscriptionManagement/payment-gateway/payment-gateway.component';
 import { SubscriptionReportsComponent } from './ComponentUI/SubscriptionManagement/subscription-reports/subscription-reports.component';
 import { EmailConfigComponent } from './ComponentUI/EmailConfig/email-config.component';
 import { ContactInquiriesComponent } from './ComponentUI/ContactInquiries/contact-inquiries.component';
@@ -207,6 +208,7 @@ export const routes: Routes = [
       { path: 'featuremanagement', component: FeatureManagementComponent },
       { path: 'planfeatureassignment', component: PlanFeatureAssignmentComponent },
       { path: 'usersubscriptionmonitoring', component: UserSubscriptionMonitoringComponent },
+      { path: 'paymentgateway', component: PaymentGatewayComponent },
       { path: 'subscriptionreports', component: SubscriptionReportsComponent },
       { path: 'translationplans', component: TranslationPlansComponent },
       // NEXSUZ INFORMATION (one shared business record; the API enforces the assigned permission)
@@ -271,6 +273,7 @@ export const routes: Routes = [
       { path: 'featuremanagement', component: FeatureManagementComponent },
       { path: 'planfeatureassignment', component: PlanFeatureAssignmentComponent },
       { path: 'usersubscriptionmonitoring', component: UserSubscriptionMonitoringComponent },
+      { path: 'paymentgateway', component: PaymentGatewayComponent },
       { path: 'subscriptionreports', component: SubscriptionReportsComponent },
       { path: 'translationplans', component: TranslationPlansComponent },
 

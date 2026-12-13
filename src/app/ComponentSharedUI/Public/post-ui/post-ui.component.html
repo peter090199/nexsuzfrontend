@@ -23,11 +23,52 @@
   <!-- body -->
   <form [formGroup]="postForm" class="composer-body">
     <textarea formControlName="caption" class="composer-text" rows="5" maxlength="5000"
-      placeholder="What do you want to talk about?" aria-label="Post text"></textarea>
+      placeholder="Share a professional update, insight, or experience..." aria-label="Post text"></textarea>
     <div class="char-count" aria-live="polite">{{ postForm.get('caption')?.value?.length || 0 }} / 5000</div>
     <div class="field-error" *ngIf="postForm.get('caption')?.touched && !canPost">
       <mat-icon>error</mat-icon> Write something or attach an image or video.
     </div>
+
+    <!-- TOPICS (hashtags): up to 5; Enter or comma adds one, X removes it -->
+    <section class="topics" aria-labelledby="topics-title" data-testid="topics">
+      <div class="topics-head">
+        <span class="topics-title" id="topics-title"><mat-icon aria-hidden="true">tag</mat-icon> Topics</span>
+        <small class="topics-count" aria-live="polite">{{ topics.length }}/{{ maxTopics }}</small>
+      </div>
+
+      <mat-chip-list #topicChips aria-label="Post topics" class="topic-box">
+        <mat-chip *ngFor="let t of topics" class="topic-chip" [removable]="!isUploading" (removed)="removeTopic(t)">
+          #{{ t }}
+          <button matChipRemove type="button" [attr.aria-label]="'Remove topic ' + t" [disabled]="isUploading">
+            <mat-icon>cancel</mat-icon>
+          </button>
+        </mat-chip>
+        <input #topicInput class="topic-input" maxlength="60" autocomplete="off"
+          [placeholder]="topics.length < maxTopics ? 'Add professional topics' : 'Topic limit reached'"
+          [matChipInputFor]="topicChips" [matChipInputSeparatorKeyCodes]="topicSeparators" [matChipInputAddOnBlur]="true"
+          (matChipInputTokenEnd)="onTopicToken($event)" (input)="onTopicTyping(topicInput)"
+          [disabled]="isUploading || topics.length >= maxTopics" aria-label="Add professional topics"
+          aria-describedby="topics-hint" />
+      </mat-chip-list>
+      <small class="topics-hint" id="topics-hint">Press Enter or comma to add. Letters, numbers and _ only.</small>
+      <div class="field-error" *ngIf="topicError" role="alert"><mat-icon>error</mat-icon> {{ topicError }}</div>
+
+      <ng-container *ngIf="topics.length < maxTopics">
+        <!-- suggested groups (before typing) -->
+        <div class="topic-groups" *ngIf="!topicQuery" role="tablist" aria-label="Suggested topic groups">
+          <button type="button" role="tab" class="topic-group" *ngFor="let g of topicGroups; let i = index"
+            [class.active]="i === activeTopicGroup" [attr.aria-selected]="i === activeTopicGroup"
+            (click)="activeTopicGroup = i">{{ g.label }}</button>
+        </div>
+        <div class="topic-suggestions" *ngIf="topicSuggestions.length" aria-label="Suggested topics">
+          <!-- mousedown keeps focus in the box, so add-on-blur doesn't also save the half-typed text -->
+          <button type="button" class="topic-suggest" *ngFor="let t of topicSuggestions" [disabled]="isUploading"
+            (mousedown)="$event.preventDefault()" (click)="addTopic(t); topicInput.value = ''">
+            <mat-icon aria-hidden="true">add</mat-icon>#{{ t }}
+          </button>
+        </div>
+      </ng-container>
+    </section>
 
     <!-- empty state -->
     <button type="button" class="empty-drop" *ngIf="!totalImages && !videoPreviewUrl && !existingVideo" (click)="imageInput.click()"
@@ -95,13 +136,13 @@
       <input type="file" #imageInput accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden
         (change)="onImagesSelected($event)" />
       <button type="button" class="tool" (click)="imageInput.click()" [disabled]="isUploading || totalImages >= maxImages"
-        title="Add photos">
-        <mat-icon>image</mat-icon><span>Photo</span>
+        title="Add photos" aria-label="Add photo">
+        <mat-icon>image</mat-icon><span>Add photo</span>
       </button>
 
       <input type="file" accept="video/mp4" #videoInput hidden (change)="onVideoSelected($event)" />
-      <button type="button" class="tool" (click)="videoInput.click()" [disabled]="isUploading" title="Add video">
-        <mat-icon>videocam</mat-icon><span>Video</span>
+      <button type="button" class="tool" (click)="videoInput.click()" [disabled]="isUploading" title="Add video" aria-label="Add video">
+        <mat-icon>videocam</mat-icon><span>Add video</span>
       </button>
       <small class="hint">{{ totalImages }}/{{ maxImages }} · JPG, PNG, WEBP or GIF · max {{ maxImageMB }} MB each</small>
     </div>

@@ -50,6 +50,20 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
   profiles: any = [];
   profile_pic: any;
   private photoSub?: Subscription;
+  private coverSub?: Subscription;
+
+  /** cover changed / removed in this session (ProfileImageService.cover$); undefined = use the loaded profile's */
+  private coverOverride: string | null | undefined = undefined;
+  coverFailed = false;
+
+  /** my cover photo for the profile card; '' = none (the card keeps its blue gradient) */
+  get coverUrl(): string {
+    const raw = this.coverOverride !== undefined ? this.coverOverride : this.profiles?.coverphoto;
+    const value = String(raw ?? '').trim();
+    // "default.jpg" is what the server stores when the cover is removed
+    if (!value || /(^|\/)default\.(jpe?g|png)$/i.test(value)) { return ''; }
+    return storageUrl(value);
+  }
   code: any;
   followers: any;
   activeHours: any;
@@ -269,6 +283,11 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
     this.photoSub = this.profileImages.photo$.pipe(filter(url => url !== undefined)).subscribe(url => {
       this.profile_pic = { ...(this.profile_pic || {}), photo_pic: url };
     });
+    // ...and so does a new / removed cover photo
+    this.coverSub = this.profileImages.cover$.pipe(filter(url => url !== undefined)).subscribe(url => {
+      this.coverOverride = url;
+      this.coverFailed = false;
+    });
     this.currentUserCode = this.authService.getAuthCode();
     this.skeletonUsers = Array.from({ length: 8 });
     this.skeletonPosts = Array.from({ length: 5 });
@@ -466,6 +485,7 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.photoSub?.unsubscribe();
+    this.coverSub?.unsubscribe();
     if (this.observer) this.observer.disconnect();
     clearInterval(this.autoSlideInterval);
     clearInterval(this.feedPoll);

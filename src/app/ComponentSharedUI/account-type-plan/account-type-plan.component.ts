@@ -96,6 +96,45 @@ export class AccountTypePlanComponent implements OnInit {
     return !u.unlimited && u.limit ? Math.min(100, Math.round((u.used / u.limit) * 100)) : 0;
   }
 
+  /** this account's own payments and subscription history (job seekers and recruiters only) */
+  payments: any[] = [];
+  history: any[] = [];
+  historyLoaded = false;
+
+  /** a paid plan waiting for an administrator to verify the payment */
+  get pendingPayment(): any | null {
+    return this.payments.find(p => p.status === 'pending') || null;
+  }
+
+  /** Renew = pay for one more period of the current paid plan (an administrator verifies, then the end date moves). */
+  get canRenew(): boolean {
+    const s = this.subscription;
+    return !!s && !s.is_free && !!s.plan_id && (s.status === 'ACTIVE' || s.status === 'EXPIRED') && !this.pendingPayment;
+  }
+
+  renew(): void {
+    if (!this.canRenew) { return; }
+    this.router.navigate([`/${this.sharedService.getRole()}/checkout`, this.subscription.plan_id]);
+  }
+
+  loadHistory(): void {
+    this.userPlanService.myPayments().subscribe({
+      next: (r: any) => { this.payments = r?.data || []; this.historyLoaded = true; },
+      error: () => { this.payments = []; this.historyLoaded = true; }
+    });
+    this.userPlanService.myHistory().subscribe({
+      next: (r: any) => this.history = r?.data || [],
+      error: () => this.history = []
+    });
+  }
+
+  cancelPayment(p: any): void {
+    this.userPlanService.cancelPayment(p.id).subscribe({
+      next: (r: any) => { this.notify.toastrSuccess(r?.message || 'Payment cancelled.'); this.loadHistory(); },
+      error: (err) => this.notify.toastrError(err?.error?.message || 'Could not cancel the payment.')
+    });
+  }
+
   /** Upgrade: jump to the plan cards (the existing checkout flow starts from a card's button). */
   scrollToPlans(): void {
     document.getElementById('plan-cards')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -155,6 +194,7 @@ export class AccountTypePlanComponent implements OnInit {
             ...p, recordStatus: 'active', tagmonthYear: p.billing === 'yearly' ? 'Yearly' : 'Monthly',
           }));
           this.subscription = res?.data?.subscription || null;
+          if (this.subscription) { this.loadHistory(); }
           this.isLoading = false;
         },
         error: () => { this.isLoading = false; this.loadFailed = true; this.plans = []; }

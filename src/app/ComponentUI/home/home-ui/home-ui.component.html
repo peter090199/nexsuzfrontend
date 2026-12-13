@@ -14,7 +14,11 @@
       </div>
 
       <div class="nx-card profile-card" *ngIf="!isLoading">
-        <div class="profile-cover"></div>
+        <!-- my cover photo; without one (or if it can't load) the blue gradient stays -->
+        <div class="profile-cover" [class.has-photo]="coverUrl && !coverFailed">
+          <img *ngIf="coverUrl && !coverFailed" class="cover-img" [src]="coverUrl" alt="" loading="lazy"
+            (error)="coverFailed = true" data-testid="home-cover" />
+        </div>
 
         <div class="profile-avatar">
           <div class="avatar-container" (click)="uploadPic()" title="Change profile picture">
@@ -75,10 +79,10 @@
 
         <div class="actions-section">
           <button type="button" class="action-btn photo" (click)="createPost()">
-            <mat-icon>image</mat-icon> Photo
+            <mat-icon>image</mat-icon> <span class="lbl-long">Add photo</span><span class="lbl-short">Photo</span>
           </button>
           <button type="button" class="action-btn video" (click)="createPost()">
-            <mat-icon>videocam</mat-icon> Video
+            <mat-icon>videocam</mat-icon> <span class="lbl-long">Add video</span><span class="lbl-short">Video</span>
           </button>
           <button type="button" class="action-btn event" (click)="createPost()">
             <mat-icon>event</mat-icon> Event

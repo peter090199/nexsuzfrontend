@@ -37,6 +37,32 @@ export interface SubReport {
   expiring: { code: string; fullname: string; email: string; plan_name: string; end_date: string; days_left: number }[];
 }
 
+export type PaymentStatus = 'pending' | 'awaiting_payment' | 'verified' | 'failed' | 'expired' | 'cancelled' | 'rejected' | 'refunded';
+export interface SubPayment {
+  id: number; payment_no: string; code: string; name: string | null; email: string | null; role: string | null;
+  plan_id: string; plan_name: string; amount: number; currency: string; payment_method: string; gateway: 'manual' | 'paymongo';
+  reference_no: string; has_proof: boolean; gateway_payment_id: string | null; livemode: boolean | null; paid_at: string | null;
+  kind: 'new' | 'renewal' | 'upgrade'; status: PaymentStatus; transNo: string | null;
+  reviewed_by: string | null; reviewed_at: string | null; remarks: string | null; submitted_at: string;
+}
+export interface PaymentPage {
+  data: SubPayment[];
+  meta: { total: number; per_page: number; current_page: number; last_page: number };
+  counts: { pending: number; awaiting_payment: number; verified: number; verified_total: number };
+}
+export interface PaymentEvent { event: string; from_status: string | null; to_status: string | null; actor: string | null; note: string | null; created_at: string; }
+/** Payment Gateway settings as the API returns them (secrets only ever masked). */
+export interface GatewaySettings {
+  gcash: { enabled: boolean; method_name: string; account_name: string; account_number: string; instructions: string; min_amount: number; max_amount: number | null;
+    sort: number; qr_path: string | null; qr_url: string | null; configured: boolean; updated_by: string | null; updated_at: string | null };
+  paymongo: { enabled: boolean; environment: 'test' | 'live'; methods: string[]; instructions: string; sort: number; updated_by: string | null; updated_at: string | null;
+    last_test: { ok: boolean; message: string; environment: string; at: string } | null; available_methods: { value: string; label: string }[];
+    secret_key_set: boolean; webhook_secret_set: boolean; webhook_url: string; can_manage_credentials: boolean;
+    credentials?: Record<'test' | 'live', { public_key: string | null; secret_key: string | null; webhook_secret: string | null }> };
+  general: { terms: string; updated_at?: string };
+  role: string;
+}
+
 /** Laravel API client for the master-admin Subscription Management pages. */
 @Injectable({ providedIn: 'root' })
 export class SubscriptionApiService {
@@ -57,6 +83,28 @@ export class SubscriptionApiService {
   }
 
   // ----------------------------------------------------------------- plans (existing account-plan API)
+  // ----------------------------------------------------------------- payments (verifying activates / renews a paid plan)
+  payments(q: { status?: string; gateway?: string; search?: string; page?: number; per_page?: number }): Observable<PaymentPage> {
+    let params = new HttpParams();
+    Object.entries(q).forEach(([k, v]) => { if (v !== undefined && v !== null && v !== '') { params = params.set(k, String(v)); } });
+    return this.http.get<PaymentPage>(`${this.base}/payments`, { ...this.opts, params });
+  }
+  verifyPayment(id: number): Observable<any> { return this.http.post(`${this.base}/payments/${id}/verify`, {}, this.opts); }
+  rejectPayment(id: number, remarks: string): Observable<any> { return this.http.post(`${this.base}/payments/${id}/reject`, { remarks }, this.opts); }
+  paymentEvents(id: number): Observable<PaymentEvent[]> { return this.http.get<any>(`${this.base}/payments/${id}/events`, this.opts).pipe(map(r => r.data)); }
+  paymentProof(id: number): Observable<Blob> { return this.http.get(`${this.base}/payments/${id}/proof`, { headers: this.headers, responseType: 'blob' }); }
+  syncPayment(id: number): Observable<any> { return this.http.post(`${this.base}/payments/${id}/sync`, {}, this.opts); }
+
+  // ----------------------------------------------------------------- payment gateway settings
+  gatewaySettings(): Observable<GatewaySettings> { return this.http.get<any>(`${this.base}/payment-settings`, this.opts).pipe(map(r => r.data)); }
+  saveGcash(v: any): Observable<any> { return this.http.put(`${this.base}/payment-settings/gcash`, v, this.opts); }
+  uploadQr(file: File): Observable<any> { const f = new FormData(); f.append('qr', file); return this.http.post(`${this.base}/payment-settings/gcash/qr`, f, this.opts); }
+  removeQr(): Observable<any> { return this.http.delete(`${this.base}/payment-settings/gcash/qr`, this.opts); }
+  savePaymongo(v: any): Observable<any> { return this.http.put(`${this.base}/payment-settings/paymongo`, v, this.opts); }
+  savePaymongoCredentials(v: any): Observable<any> { return this.http.put(`${this.base}/payment-settings/paymongo/credentials`, v, this.opts); }
+  testPaymongo(): Observable<any> { return this.http.post(`${this.base}/payment-settings/paymongo/test`, {}, this.opts); }
+  saveGeneral(v: any): Observable<any> { return this.http.put(`${this.base}/payment-settings/general`, v, this.opts); }
+
   plans(): Observable<SubPlan[]> {
     return this.http.get<any>(`${_url}account-plan/list?all=1`, this.opts).pipe(
       map(r => (r.data as any[]).map(p => ({ ...p, price: +p.price, subscribers: p.subscribers ?? 0 }) as SubPlan)));

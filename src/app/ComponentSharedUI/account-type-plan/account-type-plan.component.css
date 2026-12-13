@@ -417,3 +417,15 @@
 .sub-usage .bar { flex-basis: 100%; height: 6px; border-radius: 3px; background: rgba(128,128,128,.25); overflow: hidden; }
 .sub-usage .bar i { display: block; height: 100%; background: #1976d2; }
 .sub-upgrade { margin-top: 14px; }
+
+/* payment / subscription history (Settings → Subscription Plan) */
+.pending-pay { border-left: 3px solid #f59e0b; padding-left: 12px; }
+.pending-pay h4 { display: flex; align-items: center; gap: 6px; }
+.sub-table-wrap { overflow-x: auto; }
+.sub-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.sub-table th, .sub-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(0, 0, 0, .08); white-space: nowrap; }
+.sub-table th { font-weight: 600; opacity: .75; }
+.pay-status { text-transform: capitalize; font-weight: 600; }
+.pay-status[data-status="pending"] { color: #b45309; }
+.pay-status[data-status="verified"] { color: #15803d; }
+.pay-status[data-status="rejected"], .pay-status[data-status="cancelled"] { color: #b91c1c; }

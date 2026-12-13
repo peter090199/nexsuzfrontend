@@ -5,6 +5,7 @@ import { MatTableDataSource } from '@angular/material/table';
 import { Subscription } from 'rxjs';
 import { JobListService } from 'src/app/services/Jobs/job-list.service';
 import { SharedRoutinesService } from 'src/app/services/Function/shared-routines.service';
+import { UserPlanService } from 'src/app/services/AccountPlan/user-plan.service';
 import { ChartSeries } from 'src/app/ComponentSharedUI/mini-chart/mini-chart.component';
 
 interface StatCard { label: string; icon: string; value: number; sub: string; route: string; }
@@ -40,12 +41,27 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   constructor(
     private jobs: JobListService,
     private router: Router,
-    private shared: SharedRoutinesService
+    private shared: SharedRoutinesService,
+    private plans: UserPlanService
   ) { }
+
+  /** the recruiter's own subscription at a glance (from plans/overview; null while loading or for admins) */
+  plan: any = null;
+
+  /** active job postings against the plan's allowance (null = the plan sets no limit) */
+  get postings(): any { return (this.plan?.usage || []).find((u: any) => u.feature_code === 'ACTIVE_JOB_POSTINGS') || null; }
+
+  goToPlan(): void { this.shared.goToSubscription(); }
+
+  private loadPlan(): void {
+    if (this.role !== 'DEF-CLIENT') { return; }
+    this.plans.overview().subscribe({ next: (r: any) => this.plan = r?.data?.subscription || null, error: () => this.plan = null });
+  }
 
   ngOnInit(): void {
     this.role = this.shared.getRole();
     this.load();
+    this.loadPlan();
   }
 
   ngOnDestroy(): void { this.sub?.unsubscribe(); }

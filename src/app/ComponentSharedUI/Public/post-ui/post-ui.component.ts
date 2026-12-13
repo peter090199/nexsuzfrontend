@@ -563,7 +563,12 @@ import { ProgressSpinnerMode } from '@angular/material/progress-spinner';
 import { PostUploadVideosComponent } from '../post-upload-videos/post-upload-videos.component';
 import { SightengineWorkflowService } from 'src/app/services/DetectorAI/sightengine-workflow.service';
 import { ProfileImageService } from 'src/app/services/Profile/profile-image.service';
-import { filter } from 'rxjs/operators';
+import { filter, debounceTime, distinctUntilChanged, switchMap } from 'rxjs/operators';
+import { COMMA, ENTER } from '@angular/cdk/keycodes';
+import { MatChipInputEvent } from '@angular/material/chips';
+import { Subject, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { MAX_TOPICS, SUGGESTED_TOPICS, normalizeTopic, sameTopic } from '../post-topics';
 
 
 @Component({
@@ -594,8 +599,86 @@ export class PostUIComponent implements OnInit, OnDestroy {
   uploadPercent = 0;
   errorMessage = '';
 
-  btnSave: string = "Post";
+  btnSave: string = "Publish post";
   private photoSub?: Subscription;
+
+  // ----- topics (hashtags): up to 5, cleaned like the server does (App\Helpers\PostTopics) -----
+  readonly maxTopics = MAX_TOPICS;
+  readonly topicGroups = SUGGESTED_TOPICS;
+  readonly topicSeparators = [ENTER, COMMA];
+  topics: string[] = [];
+  topicError = '';
+  topicQuery = '';
+  activeTopicGroup = 0;
+  private popularTopics: string[] = [];
+  private topicSearch$ = new Subject<string>();
+  private topicSub?: Subscription;
+
+  /** what to offer under the topic box: matches while typing, else the chosen group's suggestions */
+  get topicSuggestions(): string[] {
+    const chosen = (t: string) => this.topics.some(x => sameTopic(x, t));
+    const q = normalizeTopic(this.topicQuery).toLowerCase();
+    if (!q) {
+      return this.topicGroups[this.activeTopicGroup].topics.filter(t => !chosen(t));
+    }
+    const curated = this.topicGroups.flatMap(g => g.topics).filter(t => t.toLowerCase().includes(q));
+    const all: string[] = [];
+    for (const t of [...this.popularTopics, ...curated]) {
+      if (!chosen(t) && !all.some(x => sameTopic(x, t))) { all.push(t); }
+    }
+    return all.slice(0, 8);
+  }
+
+  /** add one or more topics ("a, b" adds two); returns false when nothing could be added */
+  addTopic(raw: string): boolean {
+    this.topicError = '';
+    let added = false;
+    for (const part of String(raw ?? '').split(',')) {
+      if (!part.trim() || part.trim() === '#') { continue; }
+      const topic = normalizeTopic(part);
+      if (!topic) {
+        this.topicError = 'Topics can use letters, numbers and _ only (up to 50 characters).';
+        continue;
+      }
+      if (this.topics.some(t => sameTopic(t, topic))) {
+        this.topicError = `#${topic} is already added.`;
+        continue;
+      }
+      if (this.topics.length >= this.maxTopics) {
+        this.topicError = `You can add up to ${this.maxTopics} topics per post.`;
+        break;
+      }
+      this.topics = [...this.topics, topic];
+      added = true;
+    }
+    if (added) { this.topicQuery = ''; }
+    return added;
+  }
+
+  /** Enter or comma in the topic box (matChipInput) */
+  onTopicToken(event: MatChipInputEvent): void {
+    const value = event.value ?? '';
+    if (!value.trim()) { return; }
+    if (this.addTopic(value) || !this.topicError) { event.chipInput?.clear(); }
+  }
+
+  /** typing in the topic box: commas typed on phone keyboards, and the popular-topic lookup */
+  onTopicTyping(input: HTMLInputElement): void {
+    let value = input.value;
+    if (value.includes(',')) {
+      const parts = value.split(',');
+      value = parts.pop() ?? '';
+      this.addTopic(parts.join(','));
+      input.value = value;
+    }
+    this.topicQuery = value;
+    this.topicSearch$.next(normalizeTopic(value));
+  }
+
+  removeTopic(topic: string): void {
+    this.topics = this.topics.filter(t => t !== topic);
+    this.topicError = '';
+  }
 
   // ----- edit mode: what the post already has, and what the user detached -----
   existingImages: { posts_uuind: string; path_url: string }[] = [];
@@ -668,6 +751,13 @@ export class PostUIComponent implements OnInit, OnDestroy {
     this.loadUserProfile();
     this.loadUser();
 
+    // popular topics on public posts, asked once the person pauses typing (2+ characters)
+    this.topicSub = this.topicSearch$.pipe(
+      debounceTime(250),
+      distinctUntilChanged(),
+      switchMap(q => q.length < 2 ? of({ data: [] }) : this.imageUploadService.topicSuggestions(q).pipe(catchError(() => of({ data: [] }))))
+    ).subscribe((res: any) => this.popularTopics = (res?.data || []).map((r: any) => r.topic).filter((t: any) => typeof t === 'string'));
+
     // ✅ If editing an existing post
     if (this.data?.id) {
       this.btnSave = "Save changes";
@@ -686,6 +776,7 @@ export class PostUIComponent implements OnInit, OnDestroy {
       status: this.data.status ?? '',
       caption: this.data.caption ?? '',
     });
+    this.topics = Array.isArray(this.data.topics) ? this.data.topics.filter((t: any) => typeof t === 'string').slice(0, MAX_TOPICS) : [];
 
     // current images/video: shown in the editor, kept unless the user removes them
     const images = Array.isArray(this.data.images) ? this.data.images : [];
@@ -862,6 +953,8 @@ export class PostUIComponent implements OnInit, OnDestroy {
     const formData = new FormData();
     formData.append('caption', String(this.postForm.value.caption ?? '').trim());
     formData.append('status', this.postForm.value.status.toString());
+    // always sent, so removing every topic while editing clears them too
+    formData.append('topics', JSON.stringify(this.topics));
 
     for (const file of this.uploadedImages) {
       formData.append('posts[]', file);
@@ -1004,6 +1097,7 @@ export class PostUIComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.photoSub?.unsubscribe();
+    this.topicSub?.unsubscribe();
     this.previews.forEach(p => URL.revokeObjectURL(p.url));
   }
 
@@ -1067,6 +1161,9 @@ export class PostUIComponent implements OnInit, OnDestroy {
   /** 🔹 Reset after success */
   resetForm() {
     this.postForm.reset();
+    this.topics = [];
+    this.topicError = '';
+    this.topicQuery = '';
     this.previews.forEach(p => URL.revokeObjectURL(p.url));
     this.previews = [];
     this.imageErrors = [];

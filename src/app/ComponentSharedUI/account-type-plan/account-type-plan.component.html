@@ -49,7 +49,16 @@
     <div><dt>Price</dt><dd>₱{{ subscription.price | number:'1.2-2' }}</dd></div>
     <div><dt>Start date</dt><dd>{{ subscription.start_date ? (subscription.start_date | date:'mediumDate') : '—' }}</dd></div>
     <div><dt>Expiration</dt><dd>{{ subscription.expires_at ? (subscription.expires_at | date:'mediumDate') : (subscription.is_free ? 'No expiration' : '—') }}</dd></div>
+    <div><dt>Duration</dt><dd>{{ subscription.is_free ? '—' : (subscription.billing === 'yearly' ? '1 year' : '1 month') }}</dd></div>
+    <div><dt>Days remaining</dt><dd data-testid="sub-days">{{ subscription.days_remaining != null ? subscription.days_remaining : '—' }}</dd></div>
   </dl>
+
+  <div class="sub-block pending-pay" *ngIf="pendingPayment" data-testid="pending-payment">
+    <h4><mat-icon>hourglass_top</mat-icon> Payment waiting for verification</h4>
+    <p>{{ pendingPayment.plan_name }} · ₱{{ pendingPayment.amount | number:'1.2-2' }} · {{ pendingPayment.payment_method }}
+      ref. {{ pendingPayment.reference_no }} ({{ pendingPayment.kind }}). Your current plan stays as it is until an administrator verifies it.</p>
+    <button mat-stroked-button type="button" (click)="cancelPayment(pendingPayment)">Cancel this payment</button>
+  </div>
 
   <div class="sub-block" *ngIf="subscription.features?.length">
     <h4>Included features</h4>
@@ -69,6 +78,37 @@
   <button mat-flat-button color="primary" type="button" class="sub-upgrade" *ngIf="subscription.can_upgrade" (click)="scrollToPlans()">
     <mat-icon>upgrade</mat-icon> Upgrade plan
   </button>
+  <button mat-stroked-button color="primary" type="button" class="sub-upgrade" *ngIf="canRenew" (click)="renew()" data-testid="renew">
+    <mat-icon>autorenew</mat-icon> Renew plan
+  </button>
+
+  <div class="sub-block" *ngIf="historyLoaded">
+    <h4>Payment history</h4>
+    <p class="muted" *ngIf="!payments.length">No payments yet.</p>
+    <div class="sub-table-wrap" *ngIf="payments.length">
+      <table class="sub-table" data-testid="payment-history">
+        <tr><th>Date</th><th>Plan</th><th>Amount</th><th>Method / reference</th><th>Status</th></tr>
+        <tr *ngFor="let p of payments">
+          <td>{{ p.submitted_at | date:'mediumDate' }}</td><td>{{ p.plan_name }} <small>({{ p.kind }})</small></td>
+          <td>₱{{ p.amount | number:'1.2-2' }}</td><td>{{ p.payment_method }} · {{ p.reference_no }}</td>
+          <td><span class="pay-status" [attr.data-status]="p.status">{{ p.status }}</span><small *ngIf="p.status === 'rejected' && p.remarks"> · {{ p.remarks }}</small></td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="sub-block" *ngIf="history.length">
+    <h4>Subscription history</h4>
+    <div class="sub-table-wrap">
+      <table class="sub-table" data-testid="subscription-history">
+        <tr><th>Plan</th><th>Start</th><th>End</th><th>Amount</th><th>Status</th></tr>
+        <tr *ngFor="let h of history">
+          <td>{{ h.plan_name }}</td><td>{{ h.start_date | date:'mediumDate' }}</td><td>{{ h.end_date | date:'mediumDate' }}</td>
+          <td>₱{{ h.amount | number:'1.2-2' }}</td><td>{{ h.status }}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
 </section>
 <div id="plan-cards"></div>
 

@@ -1,5 +1,98 @@
 @import '../sub-shared';
 
+/* Full width, Angular Material components only (mat-card, mat-table, mat-chip, mat-form-field, mat-list, mat-paginator).
+   The shared sheet still supplies :host padding, .state and .who. */
+:host { width: 100%; max-width: none; }
+
 .cap { text-transform: capitalize; }
-.left { display: block; color: $muted; font-size: 11px; &.soon { color: $warn; font-weight: 600; } }
-@media (max-width: 640px) { .left { display: inline; margin-left: 6px; } }
+.left { color: $muted; &.soon { color: $warn; font-weight: 600; } }
+.mono { font-family: 'Roboto Mono', monospace; word-break: break-all; }
+
+/* ---------------------------------------------------------------- summary */
+.usm-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.usm-stat { display: flex !important; align-items: center; gap: 14px; padding: 16px !important; }
+.usm-stat-ic { width: 44px; height: 44px; font-size: 26px; line-height: 44px; text-align: center; border-radius: 12px; background: $blue-100; color: $blue-500; flex: none; }
+.usm-stat.ok .usm-stat-ic { background: #e8f6ee; color: $ok; }
+.usm-stat.warn .usm-stat-ic { background: #fff4e0; color: $warn; }
+.usm-stat.bad .usm-stat-ic { background: #fdecec; color: $bad; }
+.usm-stat-val { font-size: 22px; font-weight: 700; line-height: 1.1; }
+.usm-stat-lbl { font-size: 12px; color: $muted; margin-top: 2px; }
+
+/* ---------------------------------------------------------------- cards */
+.usm-card { width: 100%; margin-bottom: 16px; padding: 16px 0 0 !important; overflow: hidden; }
+.usm-card mat-card-header { padding: 0 16px; }
+.usm-avatar { display: grid !important; place-items: center; background: $blue-100; color: $blue-500; border-radius: 50%; }
+.inline-chips { display: inline-block; margin-left: 8px; vertical-align: middle; }
+.usm-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; padding: 8px 16px 0; }
+.usm-toolbar mat-form-field { flex: 0 1 220px; min-width: 160px; }
+.usm-toolbar mat-form-field.grow { flex: 1 1 280px; }
+.usm-toolbar > button, .usm-toolbar > a { margin-bottom: 1.34375em; }   /* line up with the outline fields */
+.usm-spacer { flex: 1 1 auto; }
+.usm-totals { padding: 0 16px; margin: 0 0 8px; color: $muted; }
+.usm-empty { padding: 16px; color: $muted; text-align: center; margin: 0; }
+mat-progress-bar { margin: 0; border-radius: 0; }
+
+/* ---------------------------------------------------------------- tables (flex mat-table) */
+.usm-table { width: 100%; background: transparent; }
+.usm-table mat-header-row, .usm-table mat-row { padding: 0 16px; min-height: 56px; }
+.usm-table mat-cell, .usm-table mat-header-cell { padding: 8px 8px 8px 0; min-width: 0; }
+.usm-table mat-cell:first-of-type, .usm-table mat-header-cell:first-of-type { padding-left: 0; }
+.cell-stack { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.cell-stack .mat-caption { color: $muted; }
+.actions-cell { justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
+
+.pay-table .mat-column-who { flex: 1.3; }
+.pay-table .mat-column-plan { flex: 1.2; }
+.pay-table .mat-column-method { flex: 1.3; }
+.pay-table .mat-column-submitted { flex: 1.1; }
+.pay-table .mat-column-status { flex: 1; }
+.pay-table .mat-column-actions { flex: 0 0 auto; min-width: 230px; }
+.sub-mat-table .mat-column-user { flex: 2; }
+.sub-mat-table .mat-column-actions { flex: 0 0 110px; }
+
+.detail-row { min-height: 0 !important; background: #f8fafd; }
+.detail-cell { display: block !important; padding: 4px 0 12px !important; }
+.reject-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; }
+.reject-field { flex: 1 1 320px; }
+.reject-row > button { margin-bottom: 1.34375em; }
+.events { padding-top: 0; }
+
+/* ---------------------------------------------------------------- proof viewer */
+.proof-overlay { position: fixed; inset: 0; background: rgba(15, 23, 42, .7); display: grid; place-items: center; z-index: 1200; padding: 16px; }
+.proof-box { max-width: min(92vw, 900px); max-height: 92vh; overflow: auto; }
+.proof-box img { max-height: 72vh; object-fit: contain; }
+
+/* ---------------------------------------------------------------- responsive */
+@media (max-width: 1200px) {
+  .pay-table .mat-column-submitted { display: none; }       /* also shown in History */
+}
+@media (max-width: 991px) {
+  .hide-md { display: none !important; }
+}
+/* phones and small tablets: every row becomes a card with labelled lines */
+@media (max-width: 760px) {
+  .usm-toolbar mat-form-field, .usm-toolbar mat-form-field.grow { flex: 1 1 100%; }
+  .usm-toolbar > button, .usm-toolbar > a { flex: 1 1 100%; }
+  .usm-spacer { display: none; }
+  .usm-table mat-header-row { display: none; }
+  .usm-table mat-row { flex-direction: column; align-items: stretch; margin: 8px 12px; padding: 4px 12px;
+    border: 1px solid $border; border-radius: 12px; min-height: 0; }
+  .usm-table mat-row.detail-row { margin-top: -8px; border-top: none; border-radius: 0 0 12px 12px; }
+  .usm-table mat-cell { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    padding: 8px 0 !important; border-bottom: 1px dashed #eef2f8; text-align: right; flex: none !important; min-height: 0; }
+  .usm-table mat-cell[data-label]::before { content: attr(data-label); font-size: 11px; font-weight: 600; text-transform: uppercase;
+    color: $muted; text-align: left; flex: 0 0 34%; }
+  .usm-table mat-cell .cell-stack { align-items: flex-end; }
+  .usm-table mat-cell:last-child { border-bottom: none; }
+  .pay-table .mat-column-submitted { display: flex; }
+  .actions-cell { justify-content: flex-end !important; min-width: 0 !important; }
+  .hide-md { display: flex !important; }
+  .detail-cell { text-align: left; }
+}
+@media (max-width: 480px) {
+  .usm-stats { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .usm-stat { padding: 12px !important; gap: 10px; }
+  .usm-stat-ic { width: 36px; height: 36px; line-height: 36px; font-size: 22px; }
+  .usm-table mat-cell[data-label]::before { flex-basis: 40%; }
+  .actions-cell > button.mat-flat-button, .actions-cell > button.mat-stroked-button { flex: 1 1 40%; }
+}

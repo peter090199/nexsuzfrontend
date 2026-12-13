@@ -149,7 +149,9 @@ describe('AnnouncementsComponent', () => {
       expect(css).toContain('@media (max-width: 600px)');
       expect(css).toContain('min-height: 42px');
       expect(css).toContain('flex-wrap: wrap');
-      expect(css).toContain('grid-template-columns: repeat(2, 1fr)');
+      expect(css).toContain('grid-template-columns: repeat(2, minmax(0, 1fr))');   // two columns that never push the card wider
+      expect(css).toContain('@media (max-width: 767.98px)');                         // phones: cards fill the feed column
+      expect(css).toMatch(/mat-card[^{]*\{[^}]*width: 100%/);
     });
   });
 
