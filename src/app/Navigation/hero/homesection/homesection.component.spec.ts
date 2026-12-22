@@ -3,6 +3,7 @@ import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
 import { HomesectionComponent } from './homesection.component';
+import { clearSessionAfterLogout } from 'src/app/services/Global/session-storage';
 
 describe('HomesectionComponent', () => {
   let component: HomesectionComponent;
@@ -32,6 +33,17 @@ describe('HomesectionComponent', () => {
     const again = TestBed.createComponent(HomesectionComponent);
     again.componentInstance.ngOnInit();
     expect(again.componentInstance.introShown).toBeFalse();
+    sessionStorage.removeItem('nx.intro.v1');
+  });
+
+  it('after logout the landing page skips the Earth intro', () => {
+    sessionStorage.removeItem('nx.intro.v1');
+    sessionStorage.setItem('token', 'abc');
+    clearSessionAfterLogout();                       // what every logout does now
+    const after = TestBed.createComponent(HomesectionComponent);
+    after.componentInstance.ngOnInit();
+    expect(after.componentInstance.introShown).toBeFalse();
+    expect(sessionStorage.getItem('token')).toBeNull();
     sessionStorage.removeItem('nx.intro.v1');
   });
 

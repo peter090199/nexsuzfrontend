@@ -74,8 +74,9 @@
         </ng-container>
       </div>
 
-      <app-expandable-text class="pp-caption" *ngIf="post.caption" [text]="post.caption" [lines]="5" [(expanded)]="post.expanded"></app-expandable-text>
-      <app-see-translation *ngIf="post.caption && signedIn" [text]="post.caption"></app-see-translation>
+      <app-event-card *ngIf="post.event" [event]="post.event"></app-event-card>
+      <app-expandable-text class="pp-caption" *ngIf="post.caption && !post.event" [text]="post.caption" [lines]="5" [(expanded)]="post.expanded"></app-expandable-text>
+      <app-see-translation *ngIf="post.caption && signedIn && !post.event" [text]="post.caption"></app-see-translation>
 
       <app-shared-post-preview *ngIf="post.is_repost" class="pp-repost" [original]="post.shared"
         (openImage)="openImages($event.images, $event.index)"></app-shared-post-preview>

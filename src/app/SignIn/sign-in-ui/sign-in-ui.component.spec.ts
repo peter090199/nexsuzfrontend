@@ -75,3 +75,75 @@ describe('SignInUIComponent returning to a public job', () => {
     expect(router.navigateByUrl).not.toHaveBeenCalledWith('//evil.example');
   });
 });
+
+describe('SignInUIComponent password manager + Remember me', () => {
+  let fixture: ComponentFixture<SignInUIComponent>;
+  let signin: jasmine.Spy;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [NexsuzTestingModule], schemas: [NO_ERRORS_SCHEMA], declarations: [SignInUIComponent],
+      providers: [{ provide: ActivatedRoute, useValue: { queryParams: of({}) } }],
+    }).compileComponents();
+    fixture = TestBed.createComponent(SignInUIComponent);
+    fixture.detectChanges();
+    const router = TestBed.inject(Router);
+    spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    spyOn(router, 'navigateByUrl').and.returnValue(Promise.resolve(true));
+    signin = spyOn(TestBed.inject(SigInService), 'signin').and.returnValue(of({ success: true, token: 'tok', role: 'DEF-ADMIN', code: 7 }));
+  });
+  afterEach(() => {
+    sessionStorage.clear();
+    localStorage.removeItem('nexsuz_remembered_session');
+    localStorage.removeItem('nexsuz_remembered_email');
+  });
+
+  function input(id: string): HTMLInputElement {
+    return fixture.nativeElement.querySelector('#' + id);
+  }
+
+  it('marks the fields up for password managers', () => {
+    const form: HTMLFormElement = fixture.nativeElement.querySelector('form');
+    expect(form.getAttribute('method')).toBe('post');
+    expect(input('signin-email').getAttribute('name')).toBe('email');
+    expect(input('signin-email').getAttribute('autocomplete')).toBe('username');
+    expect(input('signin-email').type).toBe('email');
+    expect(input('signin-password').getAttribute('name')).toBe('password');
+    expect(input('signin-password').getAttribute('autocomplete')).toBe('current-password');
+    expect(input('signin-password').type).toBe('password');
+  });
+
+  it('signs in with values the browser autofilled but never reported to the form', () => {
+    input('signin-email').value = 'saved@b.test';        // as Chrome leaves it: no input event reached Angular
+    input('signin-password').value = 'Aa1!aaaa';
+    fixture.componentInstance.onAutofill({ target: input('signin-password'), isAutofilled: true });
+    fixture.detectChanges();
+    const button: HTMLButtonElement = fixture.nativeElement.querySelector('button[type=submit]');
+    expect(button.disabled).toBeFalse();
+    fixture.componentInstance.onSubmit();
+    expect(signin).toHaveBeenCalledWith('saved@b.test', 'Aa1!aaaa');
+  });
+
+  it('masks the password again when it is sent', () => {
+    fixture.componentInstance.togglePasswordVisibility();
+    fixture.componentInstance.loginForm.setValue({ email: 'a@b.test', password: 'Aa1!aaaa', rememberMe: false });
+    fixture.componentInstance.onSubmit();
+    expect(fixture.componentInstance.passwordVisible).toBeFalse();
+  });
+
+  it('Remember me keeps the session token (never the password) for the next visit', () => {
+    fixture.componentInstance.loginForm.setValue({ email: 'a@b.test', password: 'Aa1!aaaa', rememberMe: true });
+    fixture.componentInstance.onSubmit();
+    const kept = localStorage.getItem('nexsuz_remembered_session')!;
+    expect(JSON.parse(kept)).toEqual({ token: 'tok', role: 'DEF-ADMIN', code: '7', is_online: 'true' });
+    expect(kept).not.toContain('Aa1!aaaa');
+  });
+
+  it('without Remember me nothing outlives the tab, and an older remembered session is dropped', () => {
+    localStorage.setItem('nexsuz_remembered_session', JSON.stringify({ token: 'old' }));
+    fixture.componentInstance.loginForm.setValue({ email: 'a@b.test', password: 'Aa1!aaaa', rememberMe: false });
+    fixture.componentInstance.onSubmit();
+    expect(localStorage.getItem('nexsuz_remembered_session')).toBeNull();
+    expect(sessionStorage.getItem('token')).toBe('tok');
+  });
+});

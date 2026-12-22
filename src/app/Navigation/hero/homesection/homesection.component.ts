@@ -2,8 +2,7 @@ import { AfterViewInit, ChangeDetectorRef, Component, ElementRef, HostBinding, H
 import { detectCountry } from 'src/app/ComponentSharedUI/country-picker/country-picker.component';
 import { EarthIntro, IntroCountry } from './earth-intro';
 
-/** sessionStorage flag: the intro already played in this browser session */
-const INTRO_SEEN = 'nx.intro.v1';
+import { INTRO_SEEN_KEY as INTRO_SEEN } from 'src/app/services/Global/session-storage';   // also set by logout: no intro after it
 
 type LonLat = [number, number];
 

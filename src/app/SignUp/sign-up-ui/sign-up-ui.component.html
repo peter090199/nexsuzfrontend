@@ -1,3 +1,5 @@
+<!-- the same header (menu, Sign in / Sign up, country, language) and footer as the landing page "/" -->
+<app-landing [embedded]="true">
 <div class="main-background">
   <div class="spinner-overlay" *ngIf="isLoadingIndividual">
     <mat-progress-spinner color="primary" mode="indeterminate" diameter="50"></mat-progress-spinner>
@@ -341,3 +343,4 @@
     </div>
   </div>
 </div>
+</app-landing>

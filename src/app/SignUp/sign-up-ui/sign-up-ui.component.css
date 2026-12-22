@@ -273,3 +273,11 @@ mat-form-field {
 .apply-intent mat-icon { color: #0a66c2; flex-shrink: 0; }
 .apply-intent strong { display: block; color: #004182; margin-bottom: 2px; }
 .apply-intent a { color: #0a66c2; font-weight: 700; }
+
+
+/* ---------- inside the landing page frame (same header and footer as "/"): fill the space under the header ---------- */
+:host { display: block; }
+.register-container { min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); box-sizing: border-box; }
+@media (max-width: 767.98px) {
+  .register-container, .register-card { min-height: calc(100vh - 56px); min-height: calc(100dvh - 56px); }
+}

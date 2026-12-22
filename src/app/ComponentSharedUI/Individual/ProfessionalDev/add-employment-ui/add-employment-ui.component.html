@@ -17,17 +17,17 @@
 
       <mat-form-field appearance="standard">
         <mat-label>Company Name</mat-label>
-        <input matInput placeholder="Company_name" formControlName="company_name" />
+        <input matInput formControlName="company_name" />
       </mat-form-field>
 
       <mat-form-field appearance="standard">
         <mat-label>Position</mat-label>
-        <input matInput placeholder="Position" formControlName="position" />
+        <input matInput formControlName="position" />
       </mat-form-field>
 
       <mat-form-field appearance="standard" class="full-width">
         <mat-label>Job Description</mat-label>
-        <textarea matInput placeholder="Enter job description" formControlName="job_description" rows="4"></textarea>
+        <textarea matInput formControlName="job_description" rows="4"></textarea>
       </mat-form-field>
 
 
@@ -35,7 +35,7 @@
         <mat-label>Date Completed</mat-label>
         <input matInput [matDatepicker]="picker" formControlName="date_completed" required />
         <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-        <mat-datepicker #picker></mat-datepicker>
+        <mat-datepicker #picker nxResponsiveDatepicker></mat-datepicker>
       </mat-form-field>
 
       <button mat-icon-button color="warn" (click)="removeItemFromArray5('employment', i)"

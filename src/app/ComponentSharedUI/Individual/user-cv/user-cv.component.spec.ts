@@ -147,3 +147,50 @@ describe('UserCVComponent', () => {
     });
   });
 });
+
+describe('UserCVComponent Home / Current country never shows "null"', () => {
+  let component: UserCVComponent;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [NexsuzTestingModule], schemas: [NO_ERRORS_SCHEMA], declarations: [UserCVComponent]
+    }).compileComponents();
+    const fixture = TestBed.createComponent(UserCVComponent);
+    component = fixture.componentInstance;
+    fixture.detectChanges();
+  });
+
+  function load(profile: any) {
+    spyOn((component as any).userService, 'getProfileByBasicInfo').and.returnValue(of({ success: true, data: { photo_pic: '', ...profile } }));
+    component.loadProfile2();
+  }
+
+  it('empty values from the API show as empty fields', () => {
+    load({ home_country: null, current_location: 'null' });
+    expect(component.countryControl1.value).toBe('');
+    expect(component.countryControl2.value).toBe('');
+  });
+
+  it('undefined and blank values too', () => {
+    load({ current_location: '   ' });
+    expect(component.countryControl1.value).toBe('');
+    expect(component.countryControl2.value).toBe('');
+  });
+
+  it('a real country is shown as is', () => {
+    load({ home_country: 'Philippines', current_location: 'Japan' });
+    expect(component.countryControl1.value).toBe('Philippines');
+    expect(component.countryControl2.value).toBe('Japan');
+  });
+
+  it('saving with an empty country never sends the text "null"', () => {
+    Object.defineProperty(component.firstFormGroup, 'invalid', { get: () => false });
+    component.countryControl1.setValue(null);
+    component.countryControl2.setValue('null');
+    const save = spyOn((component as any).cvService, 'saveProfile').and.returnValue(of({ success: false }));
+    component.saveProfile(1);
+    const sent = save.calls.mostRecent().args[0] as FormData;
+    expect(sent.get('home_country')).toBe('');
+    expect(sent.get('current_location')).toBe('');
+  });
+});

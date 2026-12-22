@@ -29,6 +29,8 @@ interface FileDetails {
 })
 
 export class CurriculumVitaeUIComponent implements AfterViewInit  {
+  /** footer copyright year: always the current year */
+  readonly currentYear = new Date().getFullYear();
   @ViewChild(MatAccordion) accordion: MatAccordion;
   @ViewChild('stepper') stepper: MatHorizontalStepper;
   progressValue: number = 0;

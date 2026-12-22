@@ -1,4 +1,4 @@
-import { Component, HostListener, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
+import { Component, HostListener, Input, OnInit, AfterViewInit, OnDestroy, ElementRef, ViewChild } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { Observable } from 'rxjs';
 import { map, startWith } from 'rxjs/operators';
@@ -32,6 +32,11 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly sectionOffset = 120;
 
   @ViewChild('pageContent') pageContentRef?: ElementRef<HTMLElement>;
+  /**
+   * Used as the frame of another public page (<app-landing [embedded]="true">page</app-landing>, e.g. Sign in): the
+   * same header, mobile menu and footer, the page in place of the landing sections; the menu links open them on "/".
+   */
+  @Input() embedded = false;
   private scrollContainer: HTMLElement | null = null;
   private scrollTicking = false;
   private revealObserver?: IntersectionObserver;
@@ -145,6 +150,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.fadeIn = true;
+    if (this.embedded) { this.activeSection = ''; }   // no landing section is "current" on another page
     this.loadAccount();
 
     this.filteredOptions = this.myControl.valueChanges.pipe(
@@ -172,6 +178,7 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
    * link): open that section instead of the top of the page. Only the page's own section ids are accepted.
    */
   private scrollToArrivalSection(): void {
+    if (this.embedded) { return; }
     const id = this.route.snapshot.fragment;
     if (!id || !/^[a-z-]+-section$/.test(id)) { return; }
     const root = this.scrollContainer;
@@ -346,6 +353,8 @@ export class LandingComponent implements OnInit, AfterViewInit, OnDestroy {
 
   scrollToSection(event: Event, sectionId: string): void {
     event.preventDefault();
+    // on another page (Sign in...): open the landing page at that section
+    if (this.embedded) { this.router.navigate(['/'], { fragment: sectionId }); return; }
 
     const el = document.getElementById(sectionId);
     if (!el) return;

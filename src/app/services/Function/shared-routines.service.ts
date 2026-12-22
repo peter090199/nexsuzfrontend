@@ -10,6 +10,7 @@ import { Location } from '@angular/common';
 import { Router } from '@angular/router';
 import { ProfileService } from '../Profile/profile.service';
 import { SigInService } from '../signIn/sig-in.service';
+import { clearSessionAfterLogout } from 'src/app/services/Global/session-storage';
 
 export interface Currency {
   code: string;
@@ -518,7 +519,7 @@ export class SharedRoutinesService {
   }
 
   private resetLocalState(redirectTo: string = '/'): void {
-    sessionStorage.clear();
+    clearSessionAfterLogout(); // keeps the "intro seen" flag: no Earth intro after logout
     const remembered = localStorage.getItem('nexsuz_remembered_email'); // "Remember me" email survives logout
     localStorage.clear();
     if (remembered) localStorage.setItem('nexsuz_remembered_email', remembered);

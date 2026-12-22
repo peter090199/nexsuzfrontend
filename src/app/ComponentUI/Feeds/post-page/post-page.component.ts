@@ -11,6 +11,7 @@ import { NotificationsService } from 'src/app/services/Global/notifications.serv
 import { ImageLightboxService } from 'src/app/ComponentSharedUI/ImageLightbox/image-lightbox.service';
 import { ReactionPostComponent } from 'src/app/ComponentSharedUI/ReactionEmoji/reaction-post/reaction-post.component';
 import { PostUIComponent } from 'src/app/ComponentSharedUI/Public/post-ui/post-ui.component';
+import { CreateEventDialogComponent } from 'src/app/ComponentSharedUI/Events/create-event-dialog/create-event-dialog.component';
 import { applyMyReaction, emptySummary } from 'src/app/ComponentSharedUI/Reactions/reaction-meta';
 import { privacyOf } from 'src/app/ComponentSharedUI/Public/post-privacy';
 import { profileLink } from 'src/app/ComponentSharedUI/Public/profile-link';
@@ -179,6 +180,11 @@ export class PostPageComponent implements OnInit, OnDestroy {
       this.actions.openShare(this.post, 'edit').subscribe(r => {
         if (r?.updated) { Object.assign(this.post, { caption: r.updated.caption, status: r.updated.status }); this.setMeta(); }
       });
+      return;
+    }
+    if (this.post.event) {
+      this.dialog.open(CreateEventDialogComponent, { width: '640px', maxWidth: '96vw', disableClose: true, autoFocus: false, data: { event: this.post.event } })
+        .afterClosed().subscribe((saved: any) => { if (saved) { Object.assign(this.post, { event: saved, caption: saved.title }); this.setMeta(); } });
       return;
     }
     this.dialog.open(PostUIComponent, { data: this.post, width: '600px', maxWidth: '96vw', disableClose: true, autoFocus: false })

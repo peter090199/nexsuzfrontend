@@ -9,6 +9,7 @@ import { takeUntil, catchError, finalize, switchMap, map } from 'rxjs/operators'
 import { PrintCVComponent } from 'src/app/ComponentSharedUI/Individual/print-cv/print-cv.component';
 import { UploadProfileComponent } from 'src/app/ComponentSharedUI/Individual/upload-profile/upload-profile.component';
 import { PostUIComponent } from 'src/app/ComponentSharedUI/Public/post-ui/post-ui.component';
+import { CreateEventDialogComponent } from 'src/app/ComponentSharedUI/Events/create-event-dialog/create-event-dialog.component';
 import { ImageModalComponent } from '../../Modal/image-modal/image-modal.component';
 import { ImageLightboxService } from 'src/app/ComponentSharedUI/ImageLightbox/image-lightbox.service';
 import { ReactionPostComponent } from 'src/app/ComponentSharedUI/ReactionEmoji/reaction-post/reaction-post.component';
@@ -622,6 +623,13 @@ export class PrivatePostComponent implements OnInit, AfterViewInit, OnDestroy {
       this.shareActions.openShare(post, 'edit').subscribe(r => {
         if (r?.updated) { Object.assign(post, { caption: r.updated.caption, status: r.updated.status, expanded: false }); this.cdr.markForCheck(); }
       });
+      return;
+    }
+    if (post.event) {
+      this.dialog.open(CreateEventDialogComponent, { width: '640px', maxWidth: '96vw', disableClose: true, autoFocus: false, data: { event: post.event } })
+        .afterClosed().subscribe((saved: any) => {
+          if (saved) { Object.assign(post, { event: saved, caption: saved.title }); this.cdr.markForCheck(); }
+        });
       return;
     }
     const dialogConfig = new MatDialogConfig();

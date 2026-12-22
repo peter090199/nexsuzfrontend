@@ -126,12 +126,16 @@
 
     <!-- Page Content -->
     <main #pageContent class="page-content" (scroll)="onPageScroll($event)">
+      <ng-container *ngIf="!embedded; else embeddedPage">
       <app-homesection id="home-section"></app-homesection>
       <app-about id="about-section"></app-about>
       <app-pricing id="pricing-section"></app-pricing>
       <app-jobsection id="jobs-section"></app-jobsection>
       <app-clients id="client-section"></app-clients>
       <app-contactsection id="contact-section"></app-contactsection>
+      </ng-container>
+      <!-- another public page (e.g. Sign in) inside the same header and footer -->
+      <ng-template #embeddedPage><ng-content></ng-content></ng-template>
       <!-- Footer -->
       <app-footersection></app-footersection>
     </main>

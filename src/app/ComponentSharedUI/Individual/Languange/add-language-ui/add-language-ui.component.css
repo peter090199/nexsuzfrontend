@@ -1,4 +1,27 @@
 .example-chip-list {
     width: 100%;
   }
-  
+
+/* Cancel / Add: space above and between them; scoped to this dialog (the global .button-end is shared) */
+.button-end {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+  padding-bottom: 4px;
+}
+
+/* Phones: the two buttons share the row equally, easy to tap */
+@media (max-width: 600px) {
+  .button-end {
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .button-end button {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+}

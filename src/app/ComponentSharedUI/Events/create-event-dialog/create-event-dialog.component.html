@@ -1,0 +1,168 @@
+<form class="ev-dialog" [formGroup]="form" (ngSubmit)="submit()" novalidate aria-labelledby="ev-title">
+  <!-- header: title + close -->
+  <header class="ev-head">
+    <h2 id="ev-title">{{ editing ? 'Edit event' : 'Create an event' }}</h2>
+    <button type="button" class="ev-close" (click)="cancel()" [disabled]="saving" aria-label="Close">
+      <mat-icon>close</mat-icon>
+    </button>
+  </header>
+
+  <!-- scrolls when the form is taller than the screen; header and buttons stay in view -->
+  <div class="ev-body">
+    <p class="ev-required-note"><span class="ev-star" aria-hidden="true">*</span> Required</p>
+
+    <!-- cover image -->
+    <section class="ev-section" aria-label="Cover image">
+      <div class="ev-cover" [class.has-image]="coverPreview">
+        <img *ngIf="coverPreview" [src]="coverPreview" alt="Event cover preview" />
+        <div class="ev-cover-empty" *ngIf="!coverPreview">
+          <mat-icon>add_photo_alternate</mat-icon>
+          <span>Add a cover image</span>
+          <small>JPG, PNG or WEBP, up to 5 MB. Wide images (1200 × 600) look best.</small>
+        </div>
+        <div class="ev-cover-actions">
+          <button type="button" mat-stroked-button color="primary" (click)="coverInput.click()" [disabled]="saving">
+            <mat-icon>upload</mat-icon> {{ coverPreview ? 'Change' : 'Upload cover image' }}
+          </button>
+          <button type="button" mat-stroked-button *ngIf="coverPreview" (click)="clearCover()" [disabled]="saving">
+            <mat-icon>delete</mat-icon> Remove
+          </button>
+        </div>
+        <input #coverInput type="file" hidden accept="image/jpeg,image/png,image/webp" (change)="onCoverPicked(coverInput)" />
+      </div>
+      <p class="ev-error" *ngIf="coverError" role="alert">{{ coverError }}</p>
+    </section>
+
+    <!-- event information -->
+    <section class="ev-section">
+      <h3 class="ev-section-title">Event details</h3>
+
+      <label class="ev-label" id="ev-type-label">Event type <span class="ev-star" aria-hidden="true">*</span></label>
+      <mat-button-toggle-group class="ev-type" formControlName="event_type" aria-labelledby="ev-type-label">
+        <mat-button-toggle *ngFor="let t of types" [value]="t.value">
+          <mat-icon>{{ t.icon }}</mat-icon> {{ t.label }}
+        </mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <div class="ev-grid">
+        <mat-form-field appearance="outline" class="ev-span">
+          <mat-label>Event title</mat-label>
+          <input matInput formControlName="title" maxlength="150" required autocomplete="off" />
+          <mat-hint align="end">{{ c('title').value?.length || 0 }}/150</mat-hint>
+          <mat-error *ngIf="c('title').hasError('required')">Enter the event title.</mat-error>
+          <mat-error *ngIf="serverError('title')">{{ serverError('title') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="ev-span">
+          <mat-label>Category</mat-label>
+          <mat-select formControlName="category" panelClass="ev-select-panel">
+            <mat-option value="">None</mat-option>
+            <mat-option *ngFor="let cat of categories" [value]="cat">{{ cat }}</mat-option>
+          </mat-select>
+          <mat-error *ngIf="serverError('category')">{{ serverError('category') }}</mat-error>
+        </mat-form-field>
+      </div>
+    </section>
+
+    <!-- date and time -->
+    <section class="ev-section">
+      <h3 class="ev-section-title">Date and time</h3>
+      <div class="ev-grid">
+        <mat-form-field appearance="outline">
+          <mat-label>Start date</mat-label>
+          <input matInput [matDatepicker]="startPicker" formControlName="start_date" [min]="editing ? null : today"
+            required readonly (click)="startPicker.open()" />
+          <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+          <mat-datepicker #startPicker nxResponsiveDatepicker></mat-datepicker>
+          <mat-error *ngIf="c('start_date').hasError('required')">Choose the start date.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>Start time</mat-label>
+          <input matInput type="time" formControlName="start_time" required />
+          <mat-error *ngIf="c('start_time').hasError('required')">Choose the start time.</mat-error>
+          <mat-error *ngIf="c('start_time').hasError('ended')">This time has already passed.</mat-error>
+          <mat-error *ngIf="serverError('start_time')">{{ serverError('start_time') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>End date</mat-label>
+          <input matInput [matDatepicker]="endPicker" formControlName="end_date" [min]="minEndDate"
+            readonly (click)="endPicker.open()" />
+          <button type="button" mat-icon-button matSuffix *ngIf="c('end_date').value" (click)="c('end_date').setValue(null); $event.stopPropagation()"
+            aria-label="Clear end date"><mat-icon>close</mat-icon></button>
+          <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+          <mat-datepicker #endPicker nxResponsiveDatepicker></mat-datepicker>
+          <mat-hint>Optional</mat-hint>
+          <mat-error *ngIf="c('end_date').hasError('endPair')">Choose an end date for the end time.</mat-error>
+          <mat-error *ngIf="c('end_date').hasError('matDatepickerMin')">The end date cannot be before the start date.</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>End time</mat-label>
+          <input matInput type="time" formControlName="end_time" />
+          <mat-hint>Optional</mat-hint>
+          <mat-error *ngIf="c('end_time').hasError('endPair')">Choose an end time for the end date.</mat-error>
+          <mat-error *ngIf="c('end_time').hasError('endBeforeStart')">The end must be after the start.</mat-error>
+          <mat-error *ngIf="c('end_time').hasError('ended')">This event would already be over.</mat-error>
+          <mat-error *ngIf="serverError('end_time')">{{ serverError('end_time') }}</mat-error>
+        </mat-form-field>
+      </div>
+    </section>
+
+    <!-- where -->
+    <section class="ev-section">
+      <h3 class="ev-section-title">Where</h3>
+      <div class="ev-grid">
+        <mat-form-field appearance="outline" class="ev-span" *ngIf="needsPlace">
+          <mat-label>Location</mat-label>
+          <mat-icon matPrefix class="ev-prefix">place</mat-icon>
+          <input matInput formControlName="location" maxlength="255" required placeholder="Venue, address or city" />
+          <mat-error *ngIf="c('location').hasError('required')">Enter where the event takes place.</mat-error>
+          <mat-error *ngIf="serverError('location')">{{ serverError('location') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="ev-span" *ngIf="needsLink">
+          <mat-label>Online event link</mat-label>
+          <mat-icon matPrefix class="ev-prefix">link</mat-icon>
+          <input matInput type="url" formControlName="online_url" maxlength="500" required inputmode="url"
+            placeholder="https://" autocomplete="url" />
+          <mat-error *ngIf="c('online_url').hasError('required')">Enter the link people use to join.</mat-error>
+          <mat-error *ngIf="c('online_url').hasError('pattern')">Enter a full link starting with http:// or https://.</mat-error>
+          <mat-error *ngIf="serverError('online_url')">{{ serverError('online_url') }}</mat-error>
+        </mat-form-field>
+      </div>
+    </section>
+
+    <!-- about -->
+    <section class="ev-section">
+      <h3 class="ev-section-title">About the event</h3>
+      <div class="ev-grid">
+        <mat-form-field appearance="outline" class="ev-span">
+          <mat-label>Description</mat-label>
+          <textarea matInput formControlName="description" rows="4" maxlength="5000"
+            placeholder="What is it about, who should attend, the agenda…"></textarea>
+          <mat-hint align="end">{{ c('description').value?.length || 0 }}/5000</mat-hint>
+          <mat-error *ngIf="serverError('description')">{{ serverError('description') }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="ev-span">
+          <mat-label>Registration details</mat-label>
+          <textarea matInput formControlName="registration_details" rows="2" maxlength="2000"
+            placeholder="How to register, fees, deadline, contact"></textarea>
+          <mat-hint>Optional</mat-hint>
+          <mat-error *ngIf="serverError('registration_details')">{{ serverError('registration_details') }}</mat-error>
+        </mat-form-field>
+      </div>
+    </section>
+  </div>
+
+  <!-- buttons -->
+  <footer class="ev-foot">
+    <button type="button" mat-stroked-button (click)="cancel()" [disabled]="saving">Cancel</button>
+    <button type="submit" mat-flat-button color="primary" [disabled]="saving" [attr.aria-busy]="saving">
+      <mat-spinner *ngIf="saving" diameter="18" class="ev-spinner"></mat-spinner>
+      {{ saving ? (editing ? 'Saving…' : 'Creating…') : (editing ? 'Save changes' : 'Create event') }}
+    </button>
+  </footer>
+</form>

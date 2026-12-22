@@ -212,6 +212,7 @@
 .profile-main > .activity-card { padding: 16px 0 0 !important; overflow: hidden; }
 .activity-card > .nx-card-title { padding: 0 16px; }
 .activity-card > .skeleton-block { padding: 0 16px 16px; }
+.activity-card > .about { padding: 0 16px 16px; }   /* "Posts are not available." keeps the card inset */
 .profile-main .activity-card ::ng-deep app-private-post .middle-column { gap: 0; }
 .profile-main .activity-card ::ng-deep app-private-post .middle-column .post-card.feed-container {
   margin: 0; border: 0; border-top: 1px solid var(--nx-border); border-radius: 0; box-shadow: none; background: transparent;

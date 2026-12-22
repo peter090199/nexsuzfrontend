@@ -26,3 +26,27 @@ button {
 }
 
 
+
+/* One column on every screen size: Training, Training Provider and Date Completed stacked, full width
+   (they used Material's fixed 180px and sat side by side on desktop) */
+.form-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 4px;
+  align-items: start;
+}
+
+.form-group mat-form-field {
+  width: 100%;
+  min-width: 0;
+}
+
+/* the delete button of an extra training ("Add More") sits under its fields, on the right */
+.form-group > button {
+  justify-self: end;
+}
+
+/* more than one training: a little space between the entries */
+.form-group + .form-group {
+  margin-top: 12px;
+}

@@ -545,3 +545,30 @@ mat-spinner {
   .nx-glow, .nx-logo, .nx-ring, .nx-progress i { animation: none; }
   .nx-progress i { width: 100%; opacity: .6; }
 }
+
+
+/* ==========================================
+   Inside the landing page frame (same header and footer as "/"): the card is centred in the space between the
+   header and the footer. Text: Verdana in the same sizes as the Sign-up page (measured there):
+   heading 14px bold (13px on phones) like its tabs, field labels 14px, typed text 16px (iPhones don't zoom in),
+   button 14px, links and "Remember me" 15px, error messages 10.5px
+========================================== */
+:host { display: block; }
+.login-container { min-height: calc(100vh - 64px); min-height: calc(100dvh - 64px); box-sizing: border-box; }
+.main-background,
+.main-background *:not(mat-icon) { font-family: Verdana, Geneva, Tahoma, sans-serif !important; }
+.main-background mat-icon { font-family: 'Material Icons' !important; }
+
+.signin-card .signin-title { font-size: 14px !important; font-weight: 700; }
+.signin-card .signin-subtitle { font-size: 14px !important; }
+.signin-card .mat-form-field { font-size: 14px !important; }                 /* labels; errors follow at 75% = 10.5px */
+.signin-card input.mat-input-element { font-size: 16px !important; }
+.signin-card .signin-button { font-size: 14px !important; font-weight: 500; }
+.signin-card .options-row,
+.signin-card .options-row *:not(mat-icon),
+.signin-card .forgot-link,
+.signin-card .links,
+.signin-card .links *:not(mat-icon) { font-size: 15px !important; }
+@media (max-width: 599.98px) {
+  .signin-card .signin-title { font-size: 13px !important; }
+}

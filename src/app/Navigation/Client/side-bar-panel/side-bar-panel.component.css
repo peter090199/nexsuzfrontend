@@ -710,3 +710,44 @@
 .menu-item { position: relative; }
 .menu-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .menu-badge.rail { position: absolute; top: 4px; right: 6px; min-width: 17px; height: 17px; padding: 0 4px; font-size: 10px; margin: 0; }
+
+/* =====================================================================
+   Landing page colours (same as "/" and its phone menu): the teal -> blue gradient with its slow shift,
+   for every role's sidebar (DEF-USERS, DEF-CLIENT, DEF-ADMIN, DEF-MASTERADMIN), desktop, rail and phone drawer
+   ===================================================================== */
+.sidebar {
+  --sb-text: #ffffff;
+  --sb-muted: rgba(255, 255, 255, 0.82);
+  --sb-accent: #ffffff;
+  --sb-hover: rgba(255, 255, 255, 0.14);
+  --sb-active: rgba(255, 255, 255, 0.22);
+  --sb-line: rgba(255, 255, 255, 0.2);
+  /* the same colours over a solid copy of them, so the page behind never shows through */
+  background: linear-gradient(to right, rgba(10, 182, 156, 0.95), rgba(47, 44, 225, 0.90)),
+              linear-gradient(to right, rgb(10, 182, 156), rgb(47, 44, 225)) !important;
+  background-size: 200% 200% !important;
+  animation: sb-gradient 18s ease-in-out infinite;
+}
+@keyframes sb-gradient {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+.sidebar-inner { background: transparent; }          /* the old navy layer on top of the panel */
+
+.sb-header { border-bottom-color: rgba(255, 255, 255, 0.2); }
+.sb-brand-text { background: none; -webkit-text-fill-color: #ffffff; color: #ffffff; }
+.menu-group-title { color: rgba(255, 255, 255, 0.78); }
+.menu-item:hover { background: rgba(255, 255, 255, 0.14); }
+.menu-item.active-link,
+.menu-item.active-parent {
+  background: rgba(255, 255, 255, 0.22);
+  box-shadow: 0 6px 18px rgba(4, 18, 40, 0.18), inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.menu-item.active-parent .menu-icon { color: #ffffff; }
+.submenu-item:hover { background: rgba(255, 255, 255, 0.12); }
+.submenu-item.active-link .sub-dot { box-shadow: 0 0 8px rgba(255, 255, 255, 0.8); }
+.sidebar-footer { background: rgba(4, 18, 40, 0.14); border-top-color: rgba(255, 255, 255, 0.2); }
+.profile-footer-btn { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); }
+.profile-footer-btn:hover { background: rgba(255, 255, 255, 0.2); }
+.menu-list { scrollbar-color: rgba(255, 255, 255, 0.4) transparent; }
+@media (prefers-reduced-motion: reduce) { .sidebar { animation: none; } }

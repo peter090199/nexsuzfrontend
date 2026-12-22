@@ -1,5 +1,6 @@
 import { BrandingService } from 'src/app/services/Branding/branding.service';
-import { Component, OnInit } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild } from '@angular/core';
+import { AutofillEvent } from '@angular/cdk/text-field';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
@@ -8,6 +9,7 @@ import { GoogleAuthService } from 'src/app/services/google/google-auth.service';
 import { FeatureService } from 'src/app/services/AccountPlan/feature.service';
 import { SubscriptionService } from 'src/app/services/AccountPlan/subscription.service';
 import { PostAuthRedirectService } from 'src/app/services/Jobs/post-auth-redirect.service';
+import { forgetSession, rememberSession } from 'src/app/services/signIn/remembered-session';
 
 @Component({
   selector: 'app-sign-in-ui',
@@ -19,6 +21,11 @@ export class SignInUIComponent implements OnInit {
   isLoading = false;
   isRedirecting = false;
   passwordVisible = false;
+  /** the browser's password manager filled the fields (Chrome hides the values from scripts until the first click) */
+  autofilled = false;
+  private sessionNoticeShown = false;
+  @ViewChild('emailInput') private emailInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('passwordInput') private passwordInput?: ElementRef<HTMLInputElement>;
   private readonly REMEMBER_KEY = 'nexsuz_remembered_email';
 
   returnUrl: string | null = null;
@@ -50,6 +57,11 @@ export class SignInUIComponent implements OnInit {
       this.returnUrl = PostAuthRedirectService.isSafe(asked) ? asked : this.postAuth.peek();
       this.applyTransNo = params['applyTransNo'] || null;
       this.viewPeople = params['view'] === 'people';
+      // signed out by the 30-minute inactivity rule (InactivityService)
+      if (params['session'] === 'expired' && !this.sessionNoticeShown) {
+        this.sessionNoticeShown = true;
+        this.notificationService.toastPopUpError('You were signed out after 30 minutes of inactivity. Please sign in again.');
+      }
     });
 
     const rememberedEmail = this.getRememberedEmail();
@@ -96,9 +108,40 @@ export class SignInUIComponent implements OnInit {
     this.passwordVisible = !this.passwordVisible;
   }
 
-  onSubmit(): void {
-    if (this.loginForm.invalid || this.isLoading || this.isRedirecting) return;
+  /** cdkAutofill: keep Sign in clickable while autofilled values are still hidden from the form */
+  onAutofill(event: AutofillEvent): void {
+    if (event.isAutofilled) { this.autofilled = true; }
+  }
 
+  /**
+   * Browser autofill can leave the form controls empty (Chrome exposes autofilled values only after a user
+   * gesture, without another input event). On submit - a gesture - copy what the fields really show into the form.
+   * Only non-empty values are copied, so the form never wipes what the browser filled.
+   */
+  private syncAutofilledValues(): void {
+    const pairs: Array<[ElementRef<HTMLInputElement> | undefined, string]> = [
+      [this.emailInput, 'email'], [this.passwordInput, 'password']
+    ];
+    for (const [ref, name] of pairs) {
+      const value = ref?.nativeElement?.value;
+      const ctrl = this.loginForm.get(name);
+      if (ctrl && value && value !== ctrl.value) {
+        ctrl.setValue(value);
+        ctrl.markAsDirty();
+      }
+    }
+  }
+
+  onSubmit(): void {
+    if (this.isLoading || this.isRedirecting) return;
+    this.syncAutofilledValues();
+    if (this.loginForm.invalid) {
+      this.loginForm.markAllAsTouched();
+      return;
+    }
+
+    // send with the password masked: password managers read the field as a password when the login succeeds
+    this.passwordVisible = false;
     this.isLoading = true;
     const { email, password, rememberMe } = this.loginForm.value;
 
@@ -119,6 +162,8 @@ export class SignInUIComponent implements OnInit {
         // the account code is needed to tell "my own profile" from someone else's on every page, for every role
         if (res.code !== undefined && res.code !== null) { sessionStorage.setItem('code', String(res.code)); }
         sessionStorage.setItem('is_online', String(res.is_online ?? true));
+        // Remember me: keep this session (the token, never the password) across browser restarts; unchecked = this tab only
+        if (rememberMe) { rememberSession(); } else { forgetSession(); }
         localStorage.setItem('chatmessages', 'true');
         // what this account's plan includes: asked for right away, shared by every guard and menu that needs it
         this.featureService.invalidate();

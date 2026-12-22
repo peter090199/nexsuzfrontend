@@ -62,6 +62,9 @@ import { DashboardComponent } from './ComponentUI/dashboard/dashboard.component'
 import { ForgotPasswordUIComponent } from './ComponentSharedUI/forgot-password-ui/forgot-password-ui.component';
 import { ResetPasswordUIComponent } from './ComponentSharedUI/reset-password-ui/reset-password-ui.component';
 import { ExpiredLinkDialogComponent } from './ComponentSharedUI/expired-link-dialog/expired-link-dialog.component';
+import { SessionTimeoutDialogComponent } from './ComponentSharedUI/session-timeout-dialog/session-timeout-dialog.component';
+import { CreateEventDialogComponent } from './ComponentSharedUI/Events/create-event-dialog/create-event-dialog.component';
+import { EventCardComponent } from './ComponentSharedUI/Events/event-card/event-card.component';
 import { ClientUIComponent } from './SignUp/client-ui/client-ui.component';
 
 import { UserhomepageComponent } from './Users/userhomepage/userhomepage.component';
@@ -172,6 +175,7 @@ import { BlockButtonComponent } from './ComponentSharedUI/block-button/block-but
 import { PersonCardComponent } from './ComponentSharedUI/person-card/person-card.component';
 import { NxLoaderComponent, NxTopLoaderComponent } from './ComponentSharedUI/nx-loader/nx-loader.component';
 import { LoadingInterceptor } from './services/Global/loading.interceptor';
+import { SessionActivityInterceptor } from './services/Global/session-activity.interceptor';
 import { FeatureLockInterceptor } from './services/Global/feature-lock.interceptor';
 import { AppFeatureDirective } from './directives/app-feature.directive';
 import { JobSectionsComponent } from './ComponentSharedUI/job-sections/job-sections.component';
@@ -201,6 +205,7 @@ import { FeatureDialogComponent } from './ComponentUI/SubscriptionManagement/dia
 import { ResetDataDialogComponent } from './ComponentUI/DatabaseAdmin/reset-data-dialog.component';
 import { EmailConfigComponent } from './ComponentUI/EmailConfig/email-config.component';
 import { BrandLogoDirective } from './directives/brand-logo.directive';
+import { ResponsiveDatepickerDirective } from './directives/responsive-datepicker.directive';
 import { ContactInquiriesComponent } from './ComponentUI/ContactInquiries/contact-inquiries.component';
 import { BusinessInfoComponent } from './ComponentUI/BusinessInfo/business-info.component';
 import { DatabaseAdminComponent } from './ComponentUI/DatabaseAdmin/database-admin.component';
@@ -284,6 +289,9 @@ export function HttpLoaderFactory(http: HttpClient) {
     ForgotPasswordUIComponent,
     ResetPasswordUIComponent,
     ExpiredLinkDialogComponent,
+    SessionTimeoutDialogComponent,
+    CreateEventDialogComponent,
+    EventCardComponent,
     ClientUIComponent,
     TranslateComponent,
     CookiesUIComponent,
@@ -426,6 +434,7 @@ export function HttpLoaderFactory(http: HttpClient) {
     BusinessInfoComponent,
     ContactInquiriesComponent,
     BrandLogoDirective,
+    ResponsiveDatepickerDirective,
     ResetDataDialogComponent,
     CheckOutUIComponent,
     UpgradeRequiredComponent,
@@ -477,7 +486,8 @@ export function HttpLoaderFactory(http: HttpClient) {
     CookieService,
     DatePipe,
     { provide: HTTP_INTERCEPTORS, useClass: LoadingInterceptor, multi: true },
-    { provide: HTTP_INTERCEPTORS, useClass: FeatureLockInterceptor, multi: true }
+    { provide: HTTP_INTERCEPTORS, useClass: FeatureLockInterceptor, multi: true },
+    { provide: HTTP_INTERCEPTORS, useClass: SessionActivityInterceptor, multi: true }
   ],
   bootstrap: [AppComponent]
 })

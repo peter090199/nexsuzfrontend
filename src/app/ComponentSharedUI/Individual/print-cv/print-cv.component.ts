@@ -32,6 +32,48 @@ const CV_FONTS: { name: string; stack: string }[] = [
   { name: 'Trebuchet MS', stack: "'Trebuchet MS', Helvetica, sans-serif" },
 ];
 const CV_SIZES = [9, 10, 11, 12, 13, 14, 15, 16, 18];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+/** null, undefined, blank and the literal texts "null" / "undefined" (saved by older versions) count as empty */
+export function cvEmpty(v: any): boolean {
+  if (v === null || v === undefined) return true;
+  const t = String(v).trim().toLowerCase();
+  return t === '' || t === 'null' || t === 'undefined' || t === 'invalid date';
+}
+
+/** "June", "Jun", "6" or "06" -> "June"; anything else -> '' */
+export function cvMonthName(v: any): string {
+  if (cvEmpty(v)) return '';
+  const t = String(v).trim();
+  if (/^\d{1,2}$/.test(t)) { const n = Number(t); return n >= 1 && n <= 12 ? MONTHS[n - 1] : ''; }
+  if (t.length < 3) return '';
+  return MONTHS.find(m => m.toLowerCase().startsWith(t.toLowerCase().slice(0, 3))) || '';
+}
+
+/**
+ * A saved date as "June 2024": accepts yyyy-MM-dd (with or without time) and MM/dd/yyyy. Read as written, never
+ * through time zones, so 2024-06-01 cannot turn into May. Unreadable values give '' (never "Invalid Date").
+ */
+export function cvMonthYear(v: any): string {
+  if (cvEmpty(v)) return '';
+  const t = String(v).trim();
+  let m = /^(\d{4})-(\d{1,2})(?:-(\d{1,2}))?/.exec(t);
+  if (m) { const mo = Number(m[2]); return mo >= 1 && mo <= 12 ? MONTHS[mo - 1] + ' ' + m[1] : ''; }
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t);
+  if (m) { const mo = Number(m[1]); return mo >= 1 && mo <= 12 ? MONTHS[mo - 1] + ' ' + m[3] : ''; }
+  return '';
+}
+
+/** A saved full date as "June 5, 2024" (date of birth), same rules as cvMonthYear. */
+export function cvFullDate(v: any): string {
+  if (cvEmpty(v)) return '';
+  const t = String(v).trim();
+  let m = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(t);
+  if (m) { const mo = Number(m[2]); return mo >= 1 && mo <= 12 ? `${MONTHS[mo - 1]} ${Number(m[3])}, ${m[1]}` : ''; }
+  m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t);
+  if (m) { const mo = Number(m[1]); return mo >= 1 && mo <= 12 ? `${MONTHS[mo - 1]} ${Number(m[2])}, ${m[3]}` : ''; }
+  return '';
+}
 
 @Component({
   selector: 'app-print-cv',
@@ -186,12 +228,21 @@ export class PrintCVComponent implements OnInit, OnDestroy {
   /** Guarantee every list exists so the template never throws on partial CVs */
   private normalise(c: any): any {
     const l = c?.lines || {};
+    // a field saved as the text "null" (older versions) is shown as empty, in every section
+    const clean = (o: any) => {
+      const out: any = { ...o };
+      for (const k of Object.keys(out)) {
+        if (typeof out[k] === 'string' && cvEmpty(out[k])) out[k] = null;
+      }
+      return out;
+    };
+    const list = (v: any) => (Array.isArray(v) ? v : []).map(clean);
     return {
-      ...c,
+      ...clean(c),
       lines: {
-        education: l.education || [], language: l.language || [], training: l.training || [],
-        seminar: l.seminar || [], skills: l.skills || [], employment: l.employment || [],
-        certificate: l.certificate || []
+        education: list(l.education), language: list(l.language), training: list(l.training),
+        seminar: list(l.seminar), skills: list(l.skills), employment: list(l.employment),
+        certificate: list(l.certificate)
       }
     };
   }
@@ -292,15 +343,56 @@ export class PrintCVComponent implements OnInit, OnDestroy {
 
   // ---------- helpers for the template ----------
   fullName(c: any): string {
-    return [c?.fname, c?.lname].filter(Boolean).join(' ') || 'Your Name';
+    return [c?.fname, c?.mname, c?.lname].filter(v => !cvEmpty(v)).join(' ') || 'Your Name';
+  }
+
+  /** Date of birth: "March 5, 1990" */
+  birthDate(c: any): string { return cvFullDate(c?.date_birth); }
+
+  /** "June 2024" for a saved date (training, seminar, certificate) */
+  monthYear(v: any): string { return cvMonthYear(v); }
+
+  /** Education: "August 2019 – June 2023"; status Ongoing: "August 2023 – Present" */
+  educationRange(e: any): string {
+    const start = this.eduDate(e?.start_month, e?.start_year);
+    const end = this.isOngoing(e) ? 'Present' : this.eduDate(e?.end_month, e?.end_year);
+    return start && end ? `${start} – ${end}` : (start || end);
+  }
+
+  /** Ongoing education keeps its saved end date visible: "Expected to finish June 2027" */
+  educationExpected(e: any): string {
+    const end = this.isOngoing(e) ? this.eduDate(e?.end_month, e?.end_year) : '';
+    return end ? `Expected to finish ${end}` : '';
+  }
+
+  private eduDate(month: any, year: any): string {
+    return [cvMonthName(month), cvEmpty(year) ? '' : String(year).trim()].filter(Boolean).join(' ');
+  }
+
+  /** the saved education status as a label: graduate -> Graduate */
+  educationStatus(e: any): string {
+    const s = cvEmpty(e?.status) ? '' : String(e.status).trim();
+    return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+  }
+
+  private isOngoing(e: any): boolean { return String(e?.status || '').trim().toLowerCase() === 'ongoing'; }
+
+  /**
+   * Work experience: only the end date is saved (date_completed). Empty means "still working there" (as the CV
+   * import explains), so it reads "Present"; otherwise "Until June 2024".
+   */
+  employmentDate(job: any): string {
+    if (cvEmpty(job?.date_completed)) return 'Present';
+    const d = cvMonthYear(job.date_completed);
+    return d ? `Until ${d}` : '';
   }
   /** "Hide" toggles in the editor: true/1 = hidden */
   hidden(flag: any): boolean { return flag === true || flag === 1 || flag === '1'; }
   location(c: any): string {
-    return [c?.current_location, c?.current_state].filter(Boolean).join(', ');
+    return [c?.current_state, c?.current_location].filter(v => !cvEmpty(v)).join(', ');
   }
   homePlace(c: any): string {
-    return [c?.home_state, c?.home_country].filter(Boolean).join(', ');
+    return [c?.home_state, c?.home_country].filter(v => !cvEmpty(v)).join(', ');
   }
   trackByIndex(i: number): number { return i; }
 

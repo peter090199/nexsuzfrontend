@@ -26,6 +26,19 @@ describe('SideBarPanelComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('uses the landing page colours: teal -> blue gradient, no navy layer on top, white text', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const sidebar = el.querySelector('.sidebar') as HTMLElement;
+    const css = getComputedStyle(sidebar);
+    expect(css.backgroundImage).toContain('rgba(10, 182, 156, 0.95)');
+    expect(css.backgroundImage).toContain('rgba(47, 44, 225, 0.9)');
+    expect(css.backgroundImage).not.toContain('rgb(10, 31, 61)');            // the old navy #0a1f3d
+    const inner = getComputedStyle(el.querySelector('.sidebar-inner') as HTMLElement);
+    expect(inner.backgroundImage).toBe('none');
+    expect(inner.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(inner.color).toBe('rgb(255, 255, 255)');
+  });
   describe('mobile: the drawer footer can be tapped', () => {
     const el = () => fixture.nativeElement as HTMLElement;
     const tabBar = () => el().querySelector('[data-testid="tab-bar"]') as HTMLElement | null;

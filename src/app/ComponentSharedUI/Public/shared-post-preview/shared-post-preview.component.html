@@ -13,7 +13,8 @@
     </span>
   </div>
 
-  <app-expandable-text class="sp-caption" *ngIf="original?.caption" [text]="original?.caption" [lines]="compact ? 3 : 5"
+  <app-event-card *ngIf="original?.event" [event]="original.event" [compact]="true"></app-event-card>
+  <app-expandable-text class="sp-caption" *ngIf="original?.caption && !original?.event" [text]="original?.caption" [lines]="compact ? 3 : 5"
     [(expanded)]="captionOpen"></app-expandable-text>
 
   <div class="sp-media" *ngIf="images.length" [attr.data-count]="images.length">

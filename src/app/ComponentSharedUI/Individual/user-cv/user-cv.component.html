@@ -75,7 +75,6 @@
               <button mat-button color="warn" type="button" *ngIf="previewUrl && !uploadingPhoto" (click)="removePhoto()">
                 <mat-icon>delete</mat-icon> Remove
               </button>
-              <small class="photo-hint">JPG, PNG, GIF or WEBP, up to 5 MB. Saved right away.</small>
               <div *ngIf="filename && !fileError" class="file-name">📎 {{ filename }}</div>
               <mat-error *ngIf="fileError">{{ fileError }}</mat-error>
             </div>
@@ -141,7 +140,7 @@
               <input matInput [matDatepicker]="picker1" [max]="maxBirthDate" formControlName="date_birth"
                 placeholder="MM/DD/YYYY" (dateChange)="validateAge()" required />
               <mat-datepicker-toggle matSuffix [for]="picker1"></mat-datepicker-toggle>
-              <mat-datepicker #picker1 startView="multi-year"></mat-datepicker>
+              <mat-datepicker #picker1 startView="multi-year" nxResponsiveDatepicker></mat-datepicker>
               <mat-hint>You must be at least 18.</mat-hint>
               <mat-error *ngIf="firstFormGroup.get('date_birth')?.hasError('required')">Date of birth is required.</mat-error>
               <mat-error *ngIf="firstFormGroup.get('date_birth')?.hasError('matDatepickerParse')">Enter a valid date (MM/DD/YYYY).</mat-error>
@@ -382,26 +381,24 @@
                 </button>
               </mat-card-header>
 
-              <div *ngIf="formTraining.length > 0; else noData4">
-                <div *ngFor="let data of formTraining">
+              <!-- same layout as Education: one full-width card per training, one column -->
+              <ng-container *ngIf="formTraining.length > 0; else noData4">
+                <mat-card-content *ngFor="let data of formTraining">
                   <mat-card-title>{{ data.training_title }}</mat-card-title>
-                  <mat-card-content>
-                    <p><strong>Training Provider:</strong> {{ data.training_provider }}</p>
-                    <p><strong>Date Completed:</strong> {{ formatDate(data.date_completed) }}</p>
-                  </mat-card-content>
+                  <p><strong>Training Provider:</strong> {{ data.training_provider }}</p>
+                  <p><strong>Date Completed:</strong> {{ formatDate(data.date_completed) }}</p>
 
                   <div class="button-end">
-                    <button mat-button color="warn" (click)="removeTraining(data)">
+                    <button mat-button color="warn" aria-label="Remove Training" (click)="removeTraining(data)">
                       <mat-icon>delete</mat-icon>
                     </button>
-                    <button mat-button color="primary" (click)="editTraining(data)">
+                    <button mat-button color="primary" aria-label="Edit Training" (click)="editTraining(data)">
                       <mat-icon>edit</mat-icon>
                     </button>
                   </div>
-
                   <mat-divider></mat-divider>
-                </div>
-              </div>
+                </mat-card-content>
+              </ng-container>
 
               <ng-template #noData4>
                 <p class="text-center" style="margin-top: 50px;"><strong>No trainings data found.</strong>
@@ -419,17 +416,18 @@
                 </button>
               </mat-card-header>
               <div *ngIf="formCertificate && formCertificate.length > 0; else noData5">
+                <!-- one card per certificate (title, details, delete/edit icons), like Education: responsive on phones -->
                 <div *ngFor="let data of formCertificate; let i = index">
-                  <mat-card-title>{{ data.certificate_title }}</mat-card-title>
                   <mat-card-content>
+                    <mat-card-title>{{ data.certificate_title }}</mat-card-title>
                     <p><strong>Certificate Provider: </strong> {{ data.certificate_provider }} </p>
                     <p><strong>Date Completed:</strong> {{ formatDate(data.date_completed) }}</p>
 
                     <div class="button-end">
-                      <button mat-button color="warn" (click)="removeCertificate(data)">
+                      <button mat-button color="warn" aria-label="Remove Certificate" (click)="removeCertificate(data)">
                         <mat-icon>delete</mat-icon>
                       </button>
-                      <button mat-button color="primary" (click)="editCertificate(data)">
+                      <button mat-button color="primary" aria-label="Edit Certificate" (click)="editCertificate(data)">
                         <mat-icon>edit</mat-icon>
                       </button>
                     </div>
@@ -497,7 +495,7 @@
   <footer class="mat-footer">
     <mat-divider></mat-divider>
     <div class="button-gap">
-      <span>&copy; 2024 Nexsuz</span>
+      <span>&copy; {{ currentYear }} Nexsuz</span>
       <!-- <a routerLink="/home">Back to home</a> -->
       <div class="footer-right">
         <span>Terms & Conditions | Privacy Policy</span>

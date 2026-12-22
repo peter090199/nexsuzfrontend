@@ -24,6 +24,9 @@ export class ReactionPostComponent implements OnInit {
     private commentService: CommentService, private sharedRoutines: SharedRoutinesService,
     private dialogRef: MatDialogRef<ReactionPostComponent>, private profile: ProfileService,
   ) {
+    // same size wherever it is opened from (feeds, home, post page, comments...): 600px on desktop; the app-wide
+    // overlay rule caps it at 96vw on smaller screens
+    if (typeof this.dialogRef?.updateSize === 'function') { this.dialogRef.updateSize('600px'); }
     if (data && typeof data === 'object') {
       this.target = { type: data.type, ref: data.ref };
     } else {

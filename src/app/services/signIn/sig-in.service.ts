@@ -3,6 +3,8 @@ import { Injectable } from '@angular/core';
 import { Subject, Observable, tap, of } from 'rxjs';
 import { _url } from 'src/global-variables';
 import { catchError } from 'rxjs/operators';
+import { forgetSession } from './remembered-session';
+import { clearSessionAfterLogout } from 'src/app/services/Global/session-storage';
 
 @Injectable({
   providedIn: 'root'
@@ -81,7 +83,8 @@ export class SigInService {
    logout(): Observable<any> {
     return this.http.post(`${_url}logout`, {}, { headers: this.createHeaders() }).pipe(
       tap(() => {
-        sessionStorage.clear();
+        clearSessionAfterLogout(); // keeps the "intro seen" flag: no Earth intro after logout
+        forgetSession(); // a "Remember me" sign-in ends with the logout too
         this._refreshrequired.next();
       }),
       catchError(this.handleError('logout'))

@@ -1110,3 +1110,26 @@ header {
 :host ::ng-deep .page-content .about-section-1 .hero-badge,
 :host ::ng-deep .page-content .recruiter-section .section-title > span,
 :host ::ng-deep .page-content .contact-section-1 .hero-badge { background: #fff !important; }
+
+/* --- Mobile drawer in the page's own colours: the same teal -> blue gradient (and slow shift) as the header/page --- */
+.mobile-sidebar {
+  /* the same colours, over a solid copy of them so the page behind never shows through the drawer */
+  background: linear-gradient(to right, rgba(10, 182, 156, 0.95), rgba(47, 44, 225, 0.90)),
+              linear-gradient(to right, rgb(10, 182, 156), rgb(47, 44, 225)) !important;
+  background-size: 200% 200% !important;
+  animation: lx-gradient 18s ease-in-out infinite;
+  color: #ffffff;
+}
+/* pale-blue texts were made for the dark navy drawer: white tints read better on the gradient */
+.dr-label { color: rgba(255, 255, 255, .78); }
+.dr-who small { color: rgba(255, 255, 255, .85); }
+.dr-welcome { background: rgba(255, 255, 255, .14); }
+.dr-welcome small { color: rgba(255, 255, 255, .9); }
+.dr-ico { background: rgba(255, 255, 255, .16); }
+.dr-ico mat-icon { color: #ffffff; }
+.dr-chev { color: rgba(255, 255, 255, .6); }
+.dr-link { color: #ffffff; }
+.dr-link:hover { background: rgba(255, 255, 255, .14); }
+.dr-link.active { background: rgba(255, 255, 255, .22); box-shadow: 0 6px 18px rgba(4, 18, 40, .18), inset 0 0 0 1px rgba(255, 255, 255, .28); }
+.dr-foot { background: rgba(4, 18, 40, .14); border-top-color: rgba(255, 255, 255, .2); }
+@media (prefers-reduced-motion: reduce) { .mobile-sidebar { animation: none; } }

@@ -8,6 +8,7 @@ import { ProfileService } from 'src/app/services/Profile/profile.service';
 import { CurriculumVitaeService } from 'src/app/services/CV/curriculum-vitae.service';
 import { UploadProfileComponent } from 'src/app/ComponentSharedUI/Individual/upload-profile/upload-profile.component';
 import { PostUIComponent } from 'src/app/ComponentSharedUI/Public/post-ui/post-ui.component';
+import { CreateEventDialogComponent } from 'src/app/ComponentSharedUI/Events/create-event-dialog/create-event-dialog.component';
 import { PostUploadImagesService } from 'src/app/services/post-upload-images.service';
 import { AuthService } from 'src/app/services/auth.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
@@ -691,6 +692,17 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe(() => {
       this.loadUserPost();
+    });
+  }
+
+  /** composer "Event" button: the Create Event form; the saved event is a post, and the feed reloads to show it */
+  createEvent() {
+    this.dialog.open(CreateEventDialogComponent, {
+      width: '640px',
+      maxWidth: '96vw',               // the form fits phone screens
+      disableClose: true,             // Cancel / Close ask before throwing away what was typed
+      autoFocus: false,
+      data: {},
     });
   }
 

@@ -1,6 +1,8 @@
 /* LinkedIn-style reactions dialog, in the Nexsuz theme colours */
 /* edge to edge: cancels the dialog container's default 24px padding (only this popup) */
 :host { display: block; margin: -24px; }
+/* the app shrinks the dialog padding to 16px at 767px and below: cancel exactly that, so nothing spills sideways */
+@media (max-width: 767px) { :host { margin: -16px; } }
 
 .rx {
   display: flex;

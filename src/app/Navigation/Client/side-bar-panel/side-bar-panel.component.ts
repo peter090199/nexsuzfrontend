@@ -269,6 +269,7 @@ import { Location } from '@angular/common';
 import { CurriculumVitaeService } from 'src/app/services/CV/curriculum-vitae.service';
 import { ProfileImageService } from 'src/app/services/Profile/profile-image.service';
 import { SavedJobsStateService } from 'src/app/services/Jobs/saved-jobs-state.service';
+import { clearSessionAfterLogout } from 'src/app/services/Global/session-storage';
 
 @Component({
   selector: 'app-side-bar-panel',
@@ -719,7 +720,7 @@ export class SideBarPanelComponent implements OnInit, OnDestroy {
   logout(): void {
     this.authService.logout().subscribe({
       next: () => {
-        sessionStorage.clear();
+        clearSessionAfterLogout(); // keeps the "intro seen" flag: no Earth intro after logout
         const remembered = localStorage.getItem('nexsuz_remembered_email'); // "Remember me" email survives logout
         localStorage.clear();
         if (remembered) localStorage.setItem('nexsuz_remembered_email', remembered);

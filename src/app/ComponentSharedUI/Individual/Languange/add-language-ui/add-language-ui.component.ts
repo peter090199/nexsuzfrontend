@@ -1,8 +1,8 @@
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, ElementRef, EventEmitter, Output, ViewChild } from '@angular/core';
 import { FormControl } from '@angular/forms';
 import { COMMA, ENTER } from '@angular/cdk/keycodes';
-import { map, startWith } from 'rxjs';
-import { MatAutocompleteSelectedEvent } from '@angular/material/autocomplete';
+import { BehaviorSubject, combineLatest, map, startWith } from 'rxjs';
+import { MatAutocompleteSelectedEvent, MatAutocompleteTrigger } from '@angular/material/autocomplete';
 import { MatChipInputEvent } from '@angular/material/chips';
 import { ProfessionalService } from 'src/app/services/SharedServices/professional.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
@@ -19,6 +19,9 @@ export class AddLanguageUIComponent {
   ) {
 
   }
+  @ViewChild('languageInput') languageInput?: ElementRef<HTMLInputElement>;
+  @ViewChild(MatAutocompleteTrigger) autocompleteTrigger?: MatAutocompleteTrigger;
+
   separatorKeysCodes: number[] = [ENTER, COMMA];
   languageCtrl = new FormControl('');
   languages: string[] = [];
@@ -116,20 +119,24 @@ export class AddLanguageUIComponent {
 
   @Output() saveData = new EventEmitter<string[]>(); // Output event for Save button
 
-  filteredLanguages = this.languageCtrl.valueChanges.pipe(
-    startWith(null),
-    map((language: string | null) =>
-      language ? this._filter(language) : this.allLanguages.slice()
-    )
+  /** emits when the chips change, so the suggestions follow what is already selected */
+  private selectionChanged = new BehaviorSubject<void>(undefined);
+
+  // suggestions: languages matching the search text, minus the ones already selected
+  filteredLanguages = combineLatest([
+    this.languageCtrl.valueChanges.pipe(startWith(null)),
+    this.selectionChanged
+  ]).pipe(
+    map(([language]) => this._filter(typeof language === 'string' ? language : ''))
   );
 
   add(event: MatChipInputEvent): void {
-    const value = (event.value || '').trim();
-
-    // Add the language
-    if (value && !this.languages.includes(value)) {
-      this.languages.push(value);
+    // Enter on a highlighted suggestion: selected() adds that language, so the typed text ("Alb") is not added too
+    if (this.autocompleteTrigger?.panelOpen && this.autocompleteTrigger.activeOption) {
+      return;
     }
+
+    this.addLanguage(event.value);
 
     // Clear the input value
     event.chipInput!.clear();
@@ -141,15 +148,25 @@ export class AddLanguageUIComponent {
 
     if (index >= 0) {
       this.languages.splice(index, 1);
+      this.selectionChanged.next();   // the removed language is offered again
     }
   }
 
   selected(event: MatAutocompleteSelectedEvent): void {
-    const value = event.option.viewValue;
-    if (!this.languages.includes(value)) {
-      this.languages.push(value);
+    this.addLanguage(event.option.viewValue);
+    // clear the search text in the input itself (the form control alone does not), so the next language can be typed
+    if (this.languageInput) { this.languageInput.nativeElement.value = ''; }
+    this.languageCtrl.setValue(null);  }
+
+  /** Adds a language once (ignoring case), spelled as in the list when it is one of the known languages. */
+  private addLanguage(raw: string | null | undefined): void {
+    const value = (raw || '').trim();
+    if (!value) { return; }
+    const known = this.allLanguages.find(l => l.toLowerCase() === value.toLowerCase()) || value;
+    if (!this.languages.some(l => l.toLowerCase() === known.toLowerCase())) {
+      this.languages.push(known);
+      this.selectionChanged.next();
     }
-    this.languageCtrl.setValue(null);
   }
 
   save(): void {
@@ -166,10 +183,13 @@ export class AddLanguageUIComponent {
   }
   resetForm(): void {
     this.languages = [];  // Clear selected skills
+    this.selectionChanged.next();
     this.languageCtrl.setValue('');  // Clear the input field
   }
   private _filter(value: string): string[] {
     const filterValue = value.toLowerCase();
-    return this.allLanguages.filter(language => language.toLowerCase().includes(filterValue));
+    const chosen = new Set(this.languages.map(l => l.toLowerCase()));
+    return this.allLanguages.filter(language =>
+      !chosen.has(language.toLowerCase()) && language.toLowerCase().includes(filterValue));
   }
 }

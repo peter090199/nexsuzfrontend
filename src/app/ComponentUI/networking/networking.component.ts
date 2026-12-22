@@ -25,6 +25,13 @@ import { AllSuggestionsModalComponent } from './all-suggestions-modal/all-sugges
 export class NetworkingComponent implements OnInit, OnChanges {
   /** feature codes for the template */
   readonly FEATURE = FEATURE;
+  /** header tabs: which panels the body shows (All = every panel) */
+  readonly tabs: { key: 'all' | 'invites' | 'people'; label: string; icon: string }[] = [
+    { key: 'all', label: 'All', icon: 'dashboard' },
+    { key: 'invites', label: 'Invitations', icon: 'person_add' },
+    { key: 'people', label: 'People you may know', icon: 'group' },
+  ];
+  tab: 'all' | 'invites' | 'people' = 'all';
    people = [
     { name: 'Ana Santos', title: 'Frontend Developer', mutuals: 5, following: false },
     { name: 'Mark Reyes', title: 'Project Manager', mutuals: 3, following: true },

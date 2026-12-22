@@ -72,3 +72,9 @@ h3 { margin: 14px 0 8px; font-size: 14px; }
   .ma-act { grid-column: 1 / -1; } .ma-act button { width: 100%; }
 }
 @media (max-width: 479.98px) { .ma-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .md-facts { grid-template-columns: 1fr; } }
+
+/* full width with exactly 10px around the page: the layout shell pads 24px (16px at <=768px),
+   so pull back by the difference and drop the centred 1100px column */
+:host { margin: -14px -14px 0; }
+.ma { max-width: none; margin: 0; padding: 0 0 10px; }
+@media (max-width: 768px) { :host { margin: -6px -6px 0; } }

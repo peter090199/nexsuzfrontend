@@ -137,8 +137,8 @@
         <section class="cv-block" data-pdf-block>
           <h2><mat-icon>person</mat-icon> Personal</h2>
           <dl class="cv-dl">
-            <ng-container *ngIf="cv.date_birth"><dt>Date of birth</dt><dd>{{ cv.date_birth | date:'mediumDate' }}</dd></ng-container>
-            <ng-container *ngIf="cv.home_country || cv.home_state"><dt>Home</dt>
+            <ng-container *ngIf="birthDate(cv)"><dt>Date of birth</dt><dd>{{ birthDate(cv) }}</dd></ng-container>
+            <ng-container *ngIf="homePlace(cv)"><dt>Home</dt>
               <dd>{{ homePlace(cv) }}</dd></ng-container>
             <ng-container *ngIf="location(cv)"><dt>Current location</dt><dd>{{ location(cv) }}</dd></ng-container>
             <ng-container *ngIf="cv.email && !hidden(cv.email_visibility)"><dt>Email</dt><dd class="wrap">{{ cv.email }}</dd></ng-container>
@@ -173,7 +173,7 @@
           <div class="cv-item" data-pdf-block *ngFor="let job of cv.lines.employment; trackBy: trackByIndex">
             <div class="cv-item-head">
               <h3>{{ job.position || 'Position' }}</h3>
-              <span class="cv-date" *ngIf="job.date_completed">Until {{ job.date_completed | date:'MMM y' }}</span>
+              <span class="cv-date" *ngIf="employmentDate(job)">{{ employmentDate(job) }}</span>
             </div>
             <p class="cv-sub" *ngIf="job.company_name">{{ job.company_name }}</p>
             <p class="cv-text" *ngIf="job.job_description">{{ job.job_description }}</p>
@@ -185,12 +185,11 @@
           <div class="cv-item" data-pdf-block *ngFor="let edu of cv.lines.education; trackBy: trackByIndex">
             <div class="cv-item-head">
               <h3>{{ edu.highest_education }}</h3>
-              <span class="cv-date" *ngIf="edu.start_year || edu.end_year">
-                {{ edu.start_month }} {{ edu.start_year }}<ng-container *ngIf="edu.end_year"> – {{ edu.end_month }} {{ edu.end_year }}</ng-container>
-              </span>
+              <span class="cv-date" *ngIf="educationRange(edu)">{{ educationRange(edu) }}</span>
             </div>
             <p class="cv-sub" *ngIf="edu.school_name">{{ edu.school_name }}</p>
-            <p class="cv-text muted" *ngIf="edu.status">{{ edu.status }}</p>
+            <p class="cv-text muted" *ngIf="educationStatus(edu)">{{ educationStatus(edu) }}</p>
+            <p class="cv-text muted" *ngIf="educationExpected(edu)">{{ educationExpected(edu) }}</p>
           </div>
         </section>
 
@@ -199,7 +198,7 @@
           <div class="cv-item" data-pdf-block *ngFor="let c of cv.lines.certificate; trackBy: trackByIndex">
             <div class="cv-item-head">
               <h3>{{ c.certificate_title }}</h3>
-              <span class="cv-date" *ngIf="c.date_completed">{{ c.date_completed | date:'MMM y' }}</span>
+              <span class="cv-date" *ngIf="monthYear(c.date_completed)">{{ monthYear(c.date_completed) }}</span>
             </div>
             <p class="cv-sub" *ngIf="c.certificate_provider">{{ c.certificate_provider }}</p>
           </div>
@@ -210,7 +209,7 @@
           <div class="cv-item" data-pdf-block *ngFor="let t of cv.lines.training; trackBy: trackByIndex">
             <div class="cv-item-head">
               <h3>{{ t.training_title }}</h3>
-              <span class="cv-date" *ngIf="t.date_completed">{{ t.date_completed | date:'MMM y' }}</span>
+              <span class="cv-date" *ngIf="monthYear(t.date_completed)">{{ monthYear(t.date_completed) }}</span>
             </div>
             <p class="cv-sub" *ngIf="t.training_provider">{{ t.training_provider }}</p>
           </div>
@@ -221,7 +220,7 @@
           <div class="cv-item" data-pdf-block *ngFor="let s of cv.lines.seminar; trackBy: trackByIndex">
             <div class="cv-item-head">
               <h3>{{ s.seminar_title }}</h3>
-              <span class="cv-date" *ngIf="s.date_completed">{{ s.date_completed | date:'MMM y' }}</span>
+              <span class="cv-date" *ngIf="monthYear(s.date_completed)">{{ monthYear(s.date_completed) }}</span>
             </div>
             <p class="cv-sub" *ngIf="s.seminar_provider">{{ s.seminar_provider }}</p>
           </div>

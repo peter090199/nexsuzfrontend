@@ -18,6 +18,8 @@ import { FeatureService } from './services/AccountPlan/feature.service';
 import { UpgradeRequiredComponent } from './ComponentSharedUI/account-type-plan/upgrade-required/upgrade-required.component';
 import { Router } from '@angular/router';
 import { SharedRoutinesService } from './services/Function/shared-routines.service';
+import { InactivityService } from './services/inactivity.service';
+import { clearSessionAfterLogout } from 'src/app/services/Global/session-storage';
 
 @Component({
   selector: 'app-root',
@@ -64,12 +66,14 @@ export class AppComponent implements OnInit {
     public dialog: MatDialog,
     private router: Router,
     private languages: LanguageService,
-    private publicTranslator: PublicTranslatorService
+    private publicTranslator: PublicTranslatorService,
+    private inactivity: InactivityService
   ) {
 
     this.appearance.init();
     this.languages.init();
     this.publicTranslator.start();
+    this.inactivity.start();   // 30 minutes without activity logs out, for every role
   }
   ngOnInit(): void {
 
@@ -97,10 +101,10 @@ export class AppComponent implements OnInit {
         this.notificationCounts = count;
       });
   }
-  /** the public pages without their own header get the pickers in a corner */
+  /** the public pages without their own header get the pickers in a corner (landing, sign-in and sign-up have the header's) */
   get showPublicPickers(): boolean {
     const url = this.router.url || '';
-    return this.router.navigated && this.publicTranslator.isPublic(url) && !/^\/($|[?#]|homepage)/.test(url);
+    return this.router.navigated && this.publicTranslator.isPublic(url) && !/^\/($|[?#]|homepage|(signin|signup|register)(\/|\?|#|$))/.test(url);
   }
 
   /** /signup and /register (the same sign-up page) */
@@ -174,7 +178,7 @@ export class AppComponent implements OnInit {
   onLogout(): void {
     this.logoutServices.logout().subscribe({
       next: () => {
-        sessionStorage.clear();
+        clearSessionAfterLogout(); // keeps the "intro seen" flag: no Earth intro after logout
         const remembered = localStorage.getItem('nexsuz_remembered_email'); // "Remember me" email survives logout
         localStorage.clear();
         if (remembered) localStorage.setItem('nexsuz_remembered_email', remembered);

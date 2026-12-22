@@ -86,7 +86,9 @@
 
     </div>
     <!-- CAPTION (a repost's caption is the sharer's own message, and may be empty) -->
-    <ng-container *ngIf="post.caption">
+    <!-- an event post: the event card says it all (its caption is only the title, for text-only lists) -->
+    <app-event-card *ngIf="post.event" [event]="post.event"></app-event-card>
+    <ng-container *ngIf="post.caption && !post.event">
     <!-- about five lines, then Show more / Show less (each post keeps its own state) -->
     <app-expandable-text class="post-text" [text]="post.caption" [lines]="5" [(expanded)]="post.expanded"></app-expandable-text>
     <app-see-translation [text]="post.caption"></app-see-translation>

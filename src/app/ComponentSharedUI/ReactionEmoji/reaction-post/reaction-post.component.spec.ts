@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { NexsuzTestingModule } from 'src/testing/nexsuz-testing.module';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -55,5 +56,17 @@ describe('ReactionPostComponent', () => {
     rows()[0].click();
     expect(close).toHaveBeenCalled();
     sessionStorage.removeItem('role');
+  });
+});
+
+describe('ReactionPostComponent dialog size', () => {
+  it('is 600px wide on desktop wherever it is opened from', async () => {
+    const ref = { close: () => { }, afterClosed: () => of(undefined), updateSize: jasmine.createSpy('updateSize') };
+    await TestBed.configureTestingModule({
+      imports: [NexsuzTestingModule], schemas: [NO_ERRORS_SCHEMA], declarations: [ReactionPostComponent],
+      providers: [{ provide: MatDialogRef, useValue: ref }]
+    }).compileComponents();
+    TestBed.createComponent(ReactionPostComponent);
+    expect(ref.updateSize).toHaveBeenCalledWith('600px');
   });
 });

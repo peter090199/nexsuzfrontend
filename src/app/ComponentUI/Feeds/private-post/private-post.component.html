@@ -70,7 +70,8 @@
     </div>
 
     <!-- Caption -->
-    <div class="post-caption pc-caption" *ngIf="post.caption">
+    <app-event-card *ngIf="post.event" [event]="post.event"></app-event-card>
+    <div class="post-caption pc-caption" *ngIf="post.caption && !post.event">
       <!-- about five lines, then Show more / Show less (each post keeps its own state) -->
       <app-expandable-text [text]="post.caption" [lines]="5" [(expanded)]="post.expanded"></app-expandable-text>
       <app-see-translation [text]="post.caption"></app-see-translation>

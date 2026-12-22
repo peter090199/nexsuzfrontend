@@ -117,3 +117,17 @@
   .cvi-add { max-width: none; }
 }
 @media (max-width: 380px) { .cvi-grid { grid-template-columns: 1fr; } .cvi-in, .cvi-in.w2, .cvi-in.w4 { grid-column: span 1; } }
+
+/* iOS Safari: native date inputs ignore width:100% (they overflow the grid) and zoom the page when tapped
+   below 16px. @supports (-webkit-touch-callout) matches iOS only, so other browsers keep the current look. */
+@supports (-webkit-touch-callout: none) {
+  .cvi-in input[type="date"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-width: 0;
+    min-height: 36px;
+    font-size: 16px;
+    text-align: left;
+  }
+}

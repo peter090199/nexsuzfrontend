@@ -34,6 +34,8 @@ import { ImageLightboxService } from 'src/app/ComponentSharedUI/ImageLightbox/im
 import { CommentModalUIComponent } from '../../Modal/comment-modal-ui/comment-modal-ui.component';
 import { ReactionPostComponent } from 'src/app/ComponentSharedUI/ReactionEmoji/reaction-post/reaction-post.component';
 import { PostUIComponent } from 'src/app/ComponentSharedUI/Public/post-ui/post-ui.component';
+import { CreateEventDialogComponent } from 'src/app/ComponentSharedUI/Events/create-event-dialog/create-event-dialog.component';
+import { FeedEvent, FeedEventService } from 'src/app/services/Feed/feed-event.service';
 import { SharedRoutinesService } from 'src/app/services/Function/shared-routines.service';
 import { _url } from 'src/global-variables';
 import { ProfileImageService } from 'src/app/services/Profile/profile-image.service';
@@ -98,7 +100,8 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
     private lightbox: ImageLightboxService,
     private shareActions: PostShareActions,
     private route: ActivatedRoute,
-    private router: Router
+    private router: Router,
+    private feedEvents: FeedEventService
   ) { }
 
   hoverVisible = false;
@@ -123,6 +126,8 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
       this.loadPosts();
     });
     this.listenRealtime();
+    // a new event from the composer is a post: show it at once
+    this.feedEvents.created$.pipe(takeUntil(this.destroy$)).subscribe(() => this.loadPosts(true));
   }
 
   /** back to the full feed */
@@ -405,6 +410,14 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
       this.shareActions.openShare(post, 'edit').subscribe(r => {
         if (r?.updated) { Object.assign(post, { caption: r.updated.caption, status: r.updated.status, updated_at: r.updated.updated_at, expanded: false }); }
       });
+      return;
+    }
+    // an event post is edited in the event form; the card updates in place
+    if (post.event) {
+      this.dialog.open(CreateEventDialogComponent, { width: '640px', maxWidth: '96vw', disableClose: true, autoFocus: false, data: { event: post.event } })
+        .afterClosed().subscribe((saved: FeedEvent | undefined) => {
+          if (saved) { Object.assign(post, { event: saved, caption: saved.title }); this.posts = [...this.posts]; }
+        });
       return;
     }
     const dialogConfig = new MatDialogConfig();

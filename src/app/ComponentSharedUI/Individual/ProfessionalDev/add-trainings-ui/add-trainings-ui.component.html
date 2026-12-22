@@ -18,19 +18,19 @@
 
       <mat-form-field appearance="standard">
         <mat-label>Enter Training</mat-label>
-        <input matInput placeholder="Training Title" formControlName="training_title" required />
+        <input matInput formControlName="training_title" required />
       </mat-form-field>
 
       <mat-form-field appearance="standard">
         <mat-label>Enter Training Provider</mat-label>
-        <input matInput placeholder="Training Provider" formControlName="training_provider" required />
+        <input matInput formControlName="training_provider" required />
       </mat-form-field>
 
       <mat-form-field appearance="standard" class="form-field">
         <mat-label>Date Completed</mat-label>
         <input matInput [matDatepicker]="picker" formControlName="date_completed" required />
         <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-        <mat-datepicker #picker></mat-datepicker>
+        <mat-datepicker #picker nxResponsiveDatepicker></mat-datepicker>
       </mat-form-field>
 
       <button mat-icon-button color="warn" (click)="removeItemFromArray3('training', i)"

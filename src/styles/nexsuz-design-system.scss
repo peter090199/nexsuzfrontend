@@ -37,13 +37,13 @@ button, input, select, textarea, optgroup { font-family: inherit; }
 .mat-card, .mat-card-title, .mat-card-subtitle, .mat-expansion-panel, .mat-step-label, .mat-checkbox, .mat-radio-button,
 .mat-slide-toggle, .mat-toolbar, .mat-list-base, .mat-paginator, .mat-datepicker-content, .mat-calendar,
 .mat-snack-bar-container, .mat-dialog-title, .mat-tab-label, .mat-button-toggle { font-family: $nx-font; }
-// Catch-all: every element (Material, Bootstrap, ng-select, toastr, SweetAlert, dialogs/overlays)
+// Catch-all: every element (Material, Bootstrap, ng-select, toastr, dialogs/overlays)
 // renders in Verdana. Icon fonts (Material Icons/Symbols, Font Awesome) and elements that set an
 // explicit inline font-family (e.g. the CV font picker previews) are excluded.
 :root { --bs-font-sans-serif: #{$nx-font}; --bs-body-font-family: #{$nx-font}; }
 body, body *:not(mat-icon):not(.mat-icon):not(.material-icons):not(.material-symbols-outlined):not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands):not([class*="fa-"]):not([style*="font-family"]),
 .cdk-overlay-container, .cdk-overlay-container *:not(mat-icon):not(.mat-icon):not(.material-icons):not([style*="font-family"]),
-.swal2-container, .swal2-container *, .toast-container, .toast-container * {
+.toast-container, .toast-container * {
   font-family: var(--nx-user-font, #{$nx-font}) !important;   // Settings > Appearance can change this (AppearanceService)
 }
 mat-icon, .mat-icon, .material-icons { font-family: 'Material Icons' !important; }
@@ -267,6 +267,8 @@ pre, code { max-width: 100%; overflow-x: auto; }
   /* wide data tables scroll sideways inside their box instead of breaking the page */
   .mat-mdc-table, table.mat-table, mat-table, .mat-table,
   table:not(.no-scroll) { display: block; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  /* ...but not the datepicker's day grid: as a block it shrank to its text and the days piled up on phones */
+  table.mat-calendar-table { display: table; max-width: none; overflow: visible; }
   .mat-mdc-table .mat-mdc-header-row, .mat-mdc-table .mat-mdc-row { min-width: max-content; }
 
   /* tabs scroll rather than wrap/overflow */

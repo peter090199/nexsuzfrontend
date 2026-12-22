@@ -1,0 +1,35 @@
+<article class="ec" [class.compact]="compact" [class.ended]="event.ended" [attr.aria-label]="'Event: ' + event.title">
+  <img class="ec-cover" *ngIf="event.cover_url" [src]="event.cover_url" alt="" loading="lazy" />
+
+  <div class="ec-row">
+    <div class="ec-date" aria-hidden="true">
+      <span class="ec-month">{{ month }}</span>
+      <span class="ec-day">{{ day }}</span>
+    </div>
+
+    <div class="ec-main">
+      <p class="ec-kicker"><mat-icon>event</mat-icon> Event<span *ngIf="event.ended" class="ec-ended"> · Ended</span></p>
+      <h4 class="ec-name" data-no-translate>{{ event.title }}</h4>
+      <p class="ec-meta"><mat-icon>schedule</mat-icon><span>{{ when }}</span></p>
+      <p class="ec-meta" *ngIf="event.location"><mat-icon>place</mat-icon><span>{{ event.location }}</span></p>
+      <p class="ec-meta" *ngIf="event.online_url">
+        <mat-icon>videocam</mat-icon>
+        <a [href]="event.online_url" target="_blank" rel="noopener noreferrer nofollow">Join online</a>
+      </p>
+      <p class="ec-tags">
+        <span class="ec-tag">{{ typeLabel }}</span>
+        <span class="ec-tag" *ngIf="event.category">{{ event.category }}</span>
+      </p>
+    </div>
+  </div>
+
+  <ng-container *ngIf="hasMore && !compact">
+    <div class="ec-more" *ngIf="expanded">
+      <p *ngIf="event.description">{{ event.description }}</p>
+      <p *ngIf="event.registration_details"><strong>Registration:</strong> {{ event.registration_details }}</p>
+    </div>
+    <button type="button" class="ec-link" (click)="expanded = !expanded" [attr.aria-expanded]="expanded">
+      {{ expanded ? 'Show less' : 'Show details' }}
+    </button>
+  </ng-container>
+</article>

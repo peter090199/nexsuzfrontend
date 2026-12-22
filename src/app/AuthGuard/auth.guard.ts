@@ -63,6 +63,8 @@ import { ActivatedRouteSnapshot, CanActivate, Router, RouterStateSnapshot } from
 import { BehaviorSubject, catchError, map, Observable, tap, throwError } from 'rxjs';
 import { HttpClient } from '@angular/common/http';
 import { _url } from 'src/global-variables';
+import { forgetSession } from 'src/app/services/signIn/remembered-session';
+import { clearSessionAfterLogout } from 'src/app/services/Global/session-storage';
 @Injectable({
   providedIn: 'root'
 })
@@ -91,7 +93,8 @@ logout(): Observable<any> {
   return this.http.post(`${_url}logout`, {}).pipe(
     map((res: any) => {
       // ✅ Clear session and reset states only if logout succeeds
-      sessionStorage.clear();
+      clearSessionAfterLogout(); // keeps the "intro seen" flag: no Earth intro after logout
+      forgetSession(); // a "Remember me" sign-in ends with the logout too
       localStorage.setItem('showWebsiteChat', JSON.stringify(true));
       localStorage.setItem('cookiesAccepted', JSON.stringify(true));
 

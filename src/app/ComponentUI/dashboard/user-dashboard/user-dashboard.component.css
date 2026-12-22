@@ -53,3 +53,9 @@
   .ud-links, .ud-links a { width: 100%; }
 }
 .ud-job small span + span { margin-inline-start: .3em; }
+
+/* full width with exactly 10px around the page: the layout shell pads 24px (16px at <=768px),
+   so pull back by the difference and drop the centred 1100px column */
+:host { margin: -14px -14px 0; }
+.ud { max-width: none; margin: 0; padding: 0 0 10px; }
+@media (max-width: 768px) { :host { margin: -6px -6px 0; } }

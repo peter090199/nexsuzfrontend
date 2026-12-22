@@ -227,3 +227,9 @@ mat-progress-bar { border-radius: 99px; margin: 4px 0 8px; }
 .cvu-done div { flex: 1 1 200px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .cvu-done span { font-size: 13px; }
 @media (max-width: 600px) { .cvu { padding: 12px; } .cvu-head h1 { font-size: 20px; } .cvu-done button { width: 100%; } }
+
+/* full width with exactly 10px around the page: the layout shell pads 24px (16px at <=768px), so pull back by the
+   difference; the shared column fills the width (no 980px cap, no side gutter) */
+:host { --cv-width: 100%; --cv-gutter: 0px; margin: -14px -14px 0; }
+.cvu { max-width: none; margin: 0; padding: 0; }
+@media (max-width: 768px) { :host { margin: -6px -6px 0; } }

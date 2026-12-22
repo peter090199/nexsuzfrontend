@@ -16,13 +16,13 @@
       <div class="form-row">
         <mat-form-field appearance="standard" class="form-field">
           <mat-label>Certificate Title</mat-label>
-          <input matInput placeholder="Certificate Title" formControlName="certificate_title" required />
+          <input matInput formControlName="certificate_title" required />
         </mat-form-field>
       </div>
       <div class="form-row">
         <mat-form-field appearance="standard" class="form-field">
           <mat-label>Certificate Provider</mat-label>
-          <input matInput placeholder="Certificate Provider" formControlName="certificate_provider" required />
+          <input matInput formControlName="certificate_provider" required />
         </mat-form-field>
       </div>
 
@@ -31,7 +31,7 @@
           <mat-label>Date Completed</mat-label>
           <input matInput [matDatepicker]="picker" formControlName="date_completed" required />
           <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-          <mat-datepicker #picker></mat-datepicker>
+          <mat-datepicker #picker nxResponsiveDatepicker></mat-datepicker>
         </mat-form-field>
       </div>
 

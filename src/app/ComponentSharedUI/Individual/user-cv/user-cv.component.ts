@@ -55,6 +55,8 @@ export interface User2 {
   styleUrls: ['./user-cv.component.css']
 })
 export class UserCVComponent implements AfterViewInit {
+  /** footer copyright year: always the current year */
+  readonly currentYear = new Date().getFullYear();
   @ViewChild('fileInput') fileInput!: ElementRef<HTMLInputElement>;
   @ViewChild(MatAccordion) accordion!: MatAccordion;
   @ViewChild('stepper') stepper!: MatHorizontalStepper;
@@ -714,6 +716,13 @@ export class UserCVComponent implements AfterViewInit {
     this.router.navigateByUrl("/home");
   }
 
+  /** Country text for the Home / Current country fields: '' for null, undefined, blank or the literal "null"/"undefined". */
+  cleanCountry(value: any): string {
+    if (value === null || value === undefined) { return ''; }
+    const text = String(value).trim();
+    return text === '' || text.toLowerCase() === 'null' || text.toLowerCase() === 'undefined' ? '' : text;
+  }
+
   filterCountries(value: string): any[] {
     const filterValue = value?.toLowerCase() || '';
     return this.countries.filter(country =>
@@ -813,8 +822,9 @@ export class UserCVComponent implements AfterViewInit {
           });
 
           // HOME LOCATION
-          this.countryControl1.setValue(profile.home_country);
-          this.countryControl2.setValue(profile.current_location);
+          // an empty country (null, or the text "null" saved by older versions) shows as an empty field
+          this.countryControl1.setValue(this.cleanCountry(profile.home_country));
+          this.countryControl2.setValue(this.cleanCountry(profile.current_location));
 
           this.secondFormGroup.patchValue({
             home_state: profile.home_state || '',
@@ -1460,10 +1470,11 @@ export class UserCVComponent implements AfterViewInit {
       formData.append('photo_pic', this.selectedFile);
     }
 
-    formData.append('home_country', this.countryControl1.value);
+    // FormData turns null into the text "null": send an empty value instead (stored as NULL by the API)
+    formData.append('home_country', this.cleanCountry(this.countryControl1.value));
     formData.append('home_state', formValues2.home_state);
 
-    formData.append('current_location', this.countryControl2.value);
+    formData.append('current_location', this.cleanCountry(this.countryControl2.value));
     formData.append('current_state', formValues2.current_state);
     formData.append('summary', formValues3.summary);
 

@@ -1,38 +1,30 @@
-<!-- My Network: left sidebar | center feed | right promo -->
+<!-- My Network: "Manage my network" as a tab bar across the top | body in 2 columns (panels | promos) -->
 <section class="mynet">
 
-  <!-- LEFT: Manage my network -->
-  <aside class="mynet-left" aria-label="Manage my network">
-    <nav class="panel manage">
-      <h2 class="panel-title">Manage my network</h2>
-      <a class="manage-item" routerLink="../network">
-        <mat-icon>person_add</mat-icon>
-        <span>Invitations</span>
-        <span class="count" *ngIf="peopleInvites?.length">{{ peopleInvites.length }}</span>
-      </a>
-      <a class="manage-item" routerLink="../network">
-        <mat-icon>group</mat-icon>
-        <span>People you may know</span>
-        <span class="count" *ngIf="cnt">{{ cnt }}</span>
-      </a>
-      <a class="manage-item" routerLink="../search">
-        <mat-icon>travel_explore</mat-icon>
-        <span>Find people</span>
-      </a>
-      <a class="manage-item" *appFeature="FEATURE.MESSAGING_ACCESS" routerLink="../message">
-        <mat-icon>chat_bubble_outline</mat-icon>
-        <span>Messages</span>
-      </a>
-      <a class="manage-item" routerLink="../profile">
-        <mat-icon>account_circle</mat-icon>
-        <span>My profile</span>
-      </a>
+  <!-- HEADER TABS: Manage my network -->
+  <header class="mynet-tabs panel" aria-label="Manage my network">
+    <h2 class="tabs-title">Manage my network</h2>
+    <nav class="tab-row">
+      <div class="tab-group" role="tablist" aria-label="Show">
+        <button type="button" role="tab" class="tab" *ngFor="let t of tabs" [class.active]="tab === t.key"
+          [attr.aria-selected]="tab === t.key" (click)="tab = t.key" [attr.data-testid]="'net-tab-' + t.key">
+          <mat-icon aria-hidden="true">{{ t.icon }}</mat-icon>
+          <span>{{ t.label }}</span>
+          <span class="count" *ngIf="t.key === 'invites' && peopleInvites?.length">{{ peopleInvites.length }}</span>
+          <span class="count" *ngIf="t.key === 'people' && cnt">{{ cnt }}</span>
+        </button>
+      </div>
+      <span class="tab-sep" aria-hidden="true"></span>
+      <!-- other pages -->
+      <a class="tab link" routerLink="../search"><mat-icon aria-hidden="true">travel_explore</mat-icon><span>Find people</span></a>
+      <a class="tab link" *appFeature="FEATURE.MESSAGING_ACCESS" routerLink="../message"><mat-icon aria-hidden="true">chat_bubble_outline</mat-icon><span>Messages</span></a>
+      <a class="tab link" routerLink="../profile"><mat-icon aria-hidden="true">account_circle</mat-icon><span>My profile</span></a>
     </nav>
-  </aside>
+  </header>
 
   <!-- CENTER -->
-  <main class="mynet-main">
-    <div class="panel">
+  <main class="mynet-main" role="tabpanel">
+    <div class="panel" [hidden]="tab === 'people'" data-testid="net-panel-invites">
       <h2 class="panel-title">
         <span>Invitations <span class="count-pill" *ngIf="peopleInvites?.length">{{ peopleInvites.length }}</span></span>
       </h2>
@@ -41,14 +33,14 @@
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" [hidden]="tab === 'invites'" data-testid="net-panel-people">
       <h2 class="panel-title">People you may know</h2>
       <div class="list-wrapper">
         <app-user-and-recruiter (countChange)="cnt = $event"></app-user-and-recruiter>
       </div>
     </div>
 
-    <div class="panel">
+    <div class="panel" [hidden]="tab === 'invites'" data-testid="net-panel-recent">
       <h2 class="panel-title">Based on recent activity</h2>
       <div class="list-wrapper">
         <app-base-on-recen-activity></app-base-on-recen-activity>

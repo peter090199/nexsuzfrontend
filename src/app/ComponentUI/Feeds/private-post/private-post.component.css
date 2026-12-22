@@ -1210,3 +1210,7 @@ mat-card-footer {
 .pc-time:hover, .pc-time:focus-visible { text-decoration: underline; }
 app-shared-post-preview.pc-repost { display: block; margin: 4px 0 10px; }
 .pc-shares { font-size: 13px; color: #5b6474; padding: 0 8px; }
+
+/* an event post: the event card keeps the same inset as the post text */
+.middle-column app-event-card { margin: 4px 16px 10px; }
+@media (max-width: 600px) { .middle-column app-event-card { margin: 4px 12px 8px; } }

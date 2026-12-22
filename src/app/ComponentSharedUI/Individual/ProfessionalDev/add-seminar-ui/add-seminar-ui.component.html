@@ -19,14 +19,14 @@
       <div class="form-row">
         <mat-form-field appearance="standard" class="form-field">
           <mat-label>Enter Seminar</mat-label>
-          <input matInput placeholder="Seminar" formControlName="seminar_title" />
+          <input matInput formControlName="seminar_title" />
         </mat-form-field>
       </div>
 
       <div class="form-row">
         <mat-form-field appearance="standard" class="form-field">
           <mat-label>Provider</mat-label>
-          <input matInput placeholder="Provider" formControlName="seminar_provider" />
+          <input matInput formControlName="seminar_provider" />
         </mat-form-field>
 
       </div>
@@ -36,7 +36,7 @@
           <mat-label>Date Completed</mat-label>
           <input matInput [matDatepicker]="picker" formControlName="date_completed" />
           <mat-datepicker-toggle matSuffix [for]="picker">
-          </mat-datepicker-toggle> <mat-datepicker #picker></mat-datepicker> 
+          </mat-datepicker-toggle> <mat-datepicker #picker nxResponsiveDatepicker></mat-datepicker> 
         </mat-form-field>
       </div>
 
