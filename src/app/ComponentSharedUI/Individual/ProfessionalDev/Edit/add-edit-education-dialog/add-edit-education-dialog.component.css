@@ -9,8 +9,8 @@ mat-card {
   .form-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 16px;
-    margin-bottom: 16px;
+    gap: 0 16px;
+    margin-bottom: 5px;
   }
   
   .half-width {
@@ -52,3 +52,18 @@ mat-card {
    
   }
   
+.date-error {
+  color: #c62828;
+  font-size: 13px;
+  margin: 0 0 8px;
+}
+
+.button-end {
+  padding-top: 16px;
+}
+
+/* 5px around the whole form (Add Education and Edit Education) */
+:host {
+  display: block;
+  margin: 5px;
+}

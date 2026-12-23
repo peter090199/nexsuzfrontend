@@ -129,6 +129,12 @@ export class PostUploadImagesService {
     return this.http.get(`${_url}posts/followed`, { headers: this.createHeaders(), params });
   }
 
+  /** live feed: posts published from this moment on (the created_at of the newest post on screen), at most 20 */
+  getNewPosts(since: string): Observable<any> {
+    // in the address itself: LoadingService recognises it there as a background request (no loading bar)
+    return this.http.get(`${_url}posts/followed?since=${encodeURIComponent(since)}`, { headers: this.createHeaders() });
+  }
+
   /** popular topics on public posts that start with q: [{ topic, posts }] */
   topicSuggestions(q: string): Observable<any> {
     return this.http.get(`${_url}posts/topics`, { headers: this.createHeaders(), params: new HttpParams().set('q', q) });

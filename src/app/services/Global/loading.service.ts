@@ -4,7 +4,7 @@ import { BehaviorSubject, Observable, of, timer } from 'rxjs';
 import { distinctUntilChanged, map, startWith, switchMap } from 'rxjs/operators';
 
 /** background refreshes (polling) that must NOT light the loading bar: notifications, chat, presence */
-const BACKGROUND_GET = /(conversations|getNotifications|getMessagesAll|update_count|getActiveUsers|activity-notifications|notification-settings|receivemessages|messages\/read|accessmenu)/i;
+const BACKGROUND_GET = /(conversations|getNotifications|getMessagesAll|update_count|getActiveUsers|activity-notifications|notification-settings|receivemessages|messages\/read|accessmenu|posts\/followed\?since=)/i;
 
 /**
  * App-wide "something is loading" signal for the top loading bar.

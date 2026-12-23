@@ -2,10 +2,17 @@ import { NexsuzTestingModule } from 'src/testing/nexsuz-testing.module';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 import { CvSetupService, CvStatus } from 'src/app/services/CV/cv-setup.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
 
+import { AddEditEducationDialogComponent } from '../ProfessionalDev/Edit/add-edit-education-dialog/add-edit-education-dialog.component';
+import { AddEditSkillsComponent } from '../ProfessionalDev/Edit/add-edit-skills/add-edit-skills.component';
+import { AddEditSeminarComponent } from '../ProfessionalDev/Edit/add-edit-seminar/add-edit-seminar.component';
+import { AddEditTrainingComponent } from '../ProfessionalDev/Edit/add-edit-training/add-edit-training.component';
+import { AddEditCertificateComponent } from '../ProfessionalDev/Edit/add-edit-certificate/add-edit-certificate.component';
+import { AddEditWorkExprienceComponent } from '../ProfessionalDev/Edit/add-edit-work-exprience/add-edit-work-exprience.component';
 import { UserCVComponent } from './user-cv.component';
 
 describe('UserCVComponent', () => {
@@ -29,6 +36,90 @@ describe('UserCVComponent', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  it('Add Education and Edit Education open the same form', () => {
+    const open = spyOn((component as any).dialog as MatDialog, 'open').and.returnValue({ componentInstance: { saved: of(undefined) } } as any);
+    const reload = spyOn(component, 'loadEducationData');
+    const record = { id: 7 };
+    component.AddEducation();
+    component.editEducation(record);
+    const [add, edit] = open.calls.allArgs();
+    expect(add[0]).toBe(AddEditEducationDialogComponent);
+    expect(edit[0]).toBe(AddEditEducationDialogComponent);
+    expect(add[1]!.data).toBeNull();
+    expect(edit[1]!.data).toBe(record);
+    expect(reload).toHaveBeenCalledTimes(2);      // the list refreshes on each save
+  });
+
+  it('Add Skills and the skill edit icon open the same form', () => {
+    const open = spyOn((component as any).dialog as MatDialog, 'open').and.returnValue({ componentInstance: { saved: of(undefined) } } as any);
+    const reload = spyOn(component, 'loadSkills');
+    const record = { id: 7 };
+    component.AddSkills();
+    component.editSkills(record);
+    const [add, edit] = open.calls.allArgs();
+    expect(add[0]).toBe(AddEditSkillsComponent);
+    expect(edit[0]).toBe(AddEditSkillsComponent);
+    expect(add[1]!.data).toBeNull();
+    expect(edit[1]!.data).toBe(record);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('Add Seminar and the seminar edit icon open the same form', () => {
+    const open = spyOn((component as any).dialog as MatDialog, 'open').and.returnValue({ componentInstance: { saved: of(undefined) } } as any);
+    const reload = spyOn(component, 'loadSeminarData');
+    const record = { id: 7 };
+    component.AddSeminar();
+    component.editSeminar(record);
+    const [add, edit] = open.calls.allArgs();
+    expect(add[0]).toBe(AddEditSeminarComponent);
+    expect(edit[0]).toBe(AddEditSeminarComponent);
+    expect(add[1]!.data).toBeNull();
+    expect(edit[1]!.data).toBe(record);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('Add Training and the training edit icon open the same form', () => {
+    const open = spyOn((component as any).dialog as MatDialog, 'open').and.returnValue({ componentInstance: { saved: of(undefined) } } as any);
+    const reload = spyOn(component, 'loadTrainingData');
+    const record = { id: 7 };
+    component.AddTrainings();
+    component.editTraining(record);
+    const [add, edit] = open.calls.allArgs();
+    expect(add[0]).toBe(AddEditTrainingComponent);
+    expect(edit[0]).toBe(AddEditTrainingComponent);
+    expect(add[1]!.data).toBeNull();
+    expect(edit[1]!.data).toBe(record);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('Add Certificate and the certificate edit icon open the same form', () => {
+    const open = spyOn((component as any).dialog as MatDialog, 'open').and.returnValue({ componentInstance: { saved: of(undefined) } } as any);
+    const reload = spyOn(component, 'loadCertificateData');
+    const record = { id: 7 };
+    component.AddCertificate();
+    component.editCertificate(record);
+    const [add, edit] = open.calls.allArgs();
+    expect(add[0]).toBe(AddEditCertificateComponent);
+    expect(edit[0]).toBe(AddEditCertificateComponent);
+    expect(add[1]!.data).toBeNull();
+    expect(edit[1]!.data).toBe(record);
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('Add Work Experience and the work experience edit icon open the same form', () => {
+    const open = spyOn((component as any).dialog as MatDialog, 'open').and.returnValue({ componentInstance: { saved: of(undefined) } } as any);
+    const reload = spyOn(component, 'loadWorkExperienceData');
+    const record = { id: 7 };
+    component.AddEmployment();
+    component.editWorkexperience(record);
+    const [add, edit] = open.calls.allArgs();
+    expect(add[0]).toBe(AddEditWorkExprienceComponent);
+    expect(edit[0]).toBe(AddEditWorkExprienceComponent);
+    expect(add[1]!.data).toBeNull();
+    expect(edit[1]!.data).toBe(record);
+    expect(reload).toHaveBeenCalledTimes(2);
   });
 
   describe('header and steps', () => {

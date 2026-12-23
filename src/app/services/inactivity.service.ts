@@ -31,6 +31,14 @@ export function idleMs(now = Date.now()): number | null {
 }
 
 /**
+ * Signing in is activity: called before the new token is stored, so the first API calls don't report the idle time
+ * left over from an earlier visit (the API would refuse the brand-new token).
+ */
+export function restartIdleClock(): void {
+  try { localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now())); } catch { /* ignore */ }
+}
+
+/**
  * The one place that watches for inactivity, for every signed-in role (DEF-USERS, DEF-CLIENT, DEF-ADMIN,
  * DEF-MASTERADMIN), started once by AppComponent.
  *
@@ -109,6 +117,9 @@ export class InactivityService implements OnDestroy {
   /** A user action. Ignored while the warning is open: only "Stay logged in" may extend the session. */
   markActive(): void {
     if (this.dialogRef || this.expiring || !this.token()) { return; }
+    // After sleep or a locked screen the first mouse move can arrive before the timer does. It must not restart a
+    // clock that already ran out: tick() decides (log out / warn), or starts the clock of a new sign-in.
+    if (!this.hadToken || (idleMs() ?? 0) >= IDLE_WARNING_MS) { this.tick(); return; }
     const now = Date.now();
     if (now - this.lastWrite >= WRITE_EVERY_MS) { this.writeActivity(now); }
   }

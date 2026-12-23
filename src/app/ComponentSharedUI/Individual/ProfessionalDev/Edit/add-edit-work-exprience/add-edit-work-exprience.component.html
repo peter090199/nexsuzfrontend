@@ -1,57 +1,41 @@
-<button mat-icon-button type="button" class="close-button" aria-label="Close" [mat-dialog-close]="true">
+<button mat-icon-button type="button" class="close-button" aria-label="Close" [disabled]="loading" (click)="onNoClick()">
   <mat-icon color="warn">close</mat-icon>
 </button>
 
-<h2 mat-dialog-title>Edit Work Experience</h2>
-<form #workForm="ngForm">
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Work Experience' : 'Add Work Experience' }}</h2>
+
+<form [formGroup]="workForm" (ngSubmit)="submitForm()">
   <div mat-dialog-content>
-    <!-- Company Name Field -->
     <mat-form-field appearance="standard" class="full-width">
       <mat-label>Company Name</mat-label>
-      <input matInput [(ngModel)]="data.company_name" name="company_name" required />
+      <input matInput required maxlength="255" formControlName="company_name" />
+      <mat-error>Enter the company name.</mat-error>
     </mat-form-field>
 
-    <!-- Position Field -->
     <mat-form-field appearance="standard" class="full-width">
       <mat-label>Position</mat-label>
-      <input matInput [(ngModel)]="data.position" name="position" required />
+      <input matInput required maxlength="255" formControlName="position" />
+      <mat-error>Enter the position.</mat-error>
     </mat-form-field>
 
-    <!-- Job Description Field -->
     <mat-form-field appearance="standard" class="full-width">
       <mat-label>Job Description</mat-label>
-      <textarea
-        matInput
-        [(ngModel)]="data.job_description"
-        name="job_description"
-        required
-      ></textarea>
+      <textarea matInput required rows="4" formControlName="job_description"></textarea>
+      <mat-error>Enter the job description.</mat-error>
     </mat-form-field>
 
-    <!-- Date Completed Field -->
     <mat-form-field appearance="standard" class="full-width">
       <mat-label>Date Completed</mat-label>
-      <input
-        matInput
-        [matDatepicker]="picker"
-        [(ngModel)]="data.date_completed"
-        name="date_completed"
-        required
-      />
+      <input matInput required [matDatepicker]="picker" [max]="today" formControlName="date_completed" />
       <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
-      <mat-datepicker #picker></mat-datepicker>
+      <mat-datepicker #picker nxResponsiveDatepicker></mat-datepicker>
+      <mat-error>
+        {{ workForm.get('date_completed')?.hasError('matDatepickerMax') ? "The date can't be in the future." : 'Select the date completed.' }}
+      </mat-error>
     </mat-form-field>
   </div>
 
-  <div mat-dialog-actions class="button-end">
-    <button mat-raised-button color="warn" (click)="onNoClick()">Cancel</button>
-    <button
-      mat-raised-button
-      color="primary"
-      [disabled]="!workForm.valid"
-      (click)="save()"
-    >
-      Update
-    </button>
+  <div class="button-end">
+    <button mat-raised-button type="submit" color="primary" [disabled]="loading">{{ loading ? (isEdit ? 'Updating…' : 'Saving…') : (isEdit ? 'Update' : 'Save') }}</button>
   </div>
 </form>

@@ -70,6 +70,7 @@ button { font-family: inherit; }
 .conv-wrap:hover .arch, .conv-wrap .arch:focus-visible { display: flex; }
 .conv-wrap .arch mat-icon { font-size: 18px; width: 18px; height: 18px; }
 .conv-wrap:hover .conv .when, .conv-wrap:hover .conv .badge { visibility: hidden; }
+.conv-wrap .arch.del { right: 48px; color: #c62828; }
 @media (hover: none) { .conv-wrap .arch { display: none !important; } }
 
 .skeleton-row { display: flex; align-items: center; gap: 12px; padding: 10px; }
@@ -97,6 +98,7 @@ button { font-family: inherit; }
 .chat-head .who small.on { color: #31a24c; }
 .chat-head .back { display: none; color: #0a66c2; }
 .chat-head .prof { color: #0a66c2; }
+.chat-head .del-chat { flex: none; color: #c62828; }
 
 .chat-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 14px 18px 8px; background: #fff; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #c5d0e0 transparent; scroll-behavior: auto; }
 .chat-body::-webkit-scrollbar { width: 8px; }
@@ -128,7 +130,9 @@ button { font-family: inherit; }
 .act mat-icon { font-size: 16px; width: 16px; height: 16px; }
 .act:hover, .act:focus-visible { background: #eef1f6; color: #1b2a4a; }
 .msg:hover .act, .act:focus-visible { opacity: 1; }
-@media (hover: none) { .act { display: none; } }
+.act.del:hover, .act.del:focus-visible { background: #fdecea; color: #c62828; }
+/* touch screens have no hover: copy is the phone's own long-press, delete stays visible */
+@media (hover: none) { .act { display: none; } .act.del { display: flex; opacity: .8; width: 32px; height: 32px; } }
 
 .foot { display: flex; align-items: center; gap: 8px; margin: 3px 4px 0; font-size: 10.5px; color: #8a97b0; }
 .st { display: inline-flex; align-items: center; gap: 3px; }

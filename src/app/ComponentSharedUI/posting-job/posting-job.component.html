@@ -264,6 +264,8 @@
               <mat-form-field appearance="outline" class="qtype">
                 <mat-label>Type</mat-label>
                 <mat-select formControlName="question_type" (selectionChange)="onTypeChange(q)">
+                  <!-- without its own trigger, the closed box prints the icon's name as text -->
+                  <mat-select-trigger><mat-icon>{{ typeIcon(q.value.question_type) }}</mat-icon>{{ typeLabel(q.value.question_type) }}</mat-select-trigger>
                   <mat-option *ngFor="let t of questionTypes" [value]="t.value"><mat-icon>{{ t.icon }}</mat-icon> {{ t.label }}</mat-option>
                 </mat-select>
               </mat-form-field>

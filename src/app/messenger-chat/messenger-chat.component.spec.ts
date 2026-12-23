@@ -79,18 +79,21 @@ describe('MessengerChatComponent (Messages page)', () => {
     queryUser = null;
     count$ = new BehaviorSubject<number>(0);
     chat = jasmine.createSpyObj<ChatService>('ChatService',
-      ['getConversations', 'getMessages', 'sendMessage', 'markConversationRead', 'getActiveMessages', 'loadNotifications']);
+      ['getConversations', 'getMessages', 'sendMessage', 'markConversationRead', 'getActiveMessages', 'loadNotifications',
+        'deleteMessage', 'deleteConversation']);
     chat.getConversations.and.returnValue(of(conversations()));
     chat.getMessages.and.returnValue(of(history()));
     chat.sendMessage.and.callFake((to: number, message: string) =>
       of({ success: true, data: { id: 99, sender_id: ME, receiver_id: to, message, created_at: new Date().toISOString(), is_read: 0 } }));
     chat.markConversationRead.and.returnValue(of({ message: 'ok', updated: 2 }));
+    chat.deleteMessage.and.returnValue(of({ success: true }));
+    chat.deleteConversation.and.returnValue(of({ success: true }));
     chat.getActiveMessages.and.returnValue(of([
       { id: ME, code: 701, fullname: 'Me Myself', photo_pic: null, is_online: 1 },
       { id: 2, code: 702, fullname: 'Bob Builder', photo_pic: null, is_online: 1 },
       { id: 5, code: 705, fullname: 'Erin Newperson', photo_pic: null, is_online: 0 },
     ]));
-    notify = jasmine.createSpyObj<NotificationsService>('NotificationsService', ['toastrSuccess', 'toastrError', 'toastrInfo', 'toastrWarning']);
+    notify = jasmine.createSpyObj<NotificationsService>('NotificationsService', ['toastrSuccess', 'toastrError', 'toastrInfo', 'toastrWarning', 'popupWarning', 'popupDeleteMessage']);
 
     await TestBed.configureTestingModule({
       imports: [NexsuzTestingModule],
@@ -640,5 +643,72 @@ describe('MessengerChatComponent (Messages page)', () => {
         end();
       }));
     });
+  });
+
+  describe('deleting', () => {
+    const answer = (value: boolean) => notify.popupWarning.and.returnValue(Promise.resolve({ value } as any));
+    const openBob = () => { init(); qa('.msgr-side .conv')[0].click(); tick(); fixture.detectChanges(); };
+    const bubbles = () => qa('.bubble').map(b => b.textContent!.trim());
+    const del = (text: string) => {
+      const row = qa('.msg').find(m => m.querySelector('.bubble')!.textContent!.includes(text))!;
+      (row.querySelector('.act.del') as HTMLButtonElement).click(); tick(); fixture.detectChanges();
+    };
+
+    it('my own message: asks for everyone or only me, then removes it', fakeAsync(() => {
+      notify.popupDeleteMessage.and.returnValue(Promise.resolve('everyone'));
+      openBob(); del('sure!');
+      expect(chat.deleteMessage).toHaveBeenCalledOnceWith(31, 'everyone');
+      expect(bubbles().join()).not.toContain('sure!');
+      component.loadMessages(false); tick(); fixture.detectChanges();          // a late answer still has it
+      expect(bubbles().join()).not.toContain('sure!');
+      end();
+    }));
+
+    it('a message from the other person is deleted only for me', fakeAsync(() => {
+      answer(true); openBob(); del('hi there');
+      expect(notify.popupDeleteMessage).not.toHaveBeenCalled();
+      expect(chat.deleteMessage).toHaveBeenCalledOnceWith(29, 'me');
+      end();
+    }));
+
+    it('No keeps the message, and a server error keeps it too', fakeAsync(() => {
+      answer(false); openBob(); del('hi there');
+      expect(chat.deleteMessage).not.toHaveBeenCalled();
+      answer(true); chat.deleteMessage.and.returnValue(throwError(() => ({ error: { message: 'Nope' } })));
+      del('hi there');
+      expect(notify.toastrError).toHaveBeenCalledWith('Nope');
+      expect(bubbles().join()).toContain('hi there');
+      end();
+    }));
+
+    it('a message that was not sent is removed without asking the server', fakeAsync(() => {
+      chat.sendMessage.and.returnValue(throwError(() => ({})));
+      openBob(); component.draft = 'lost one'; component.send(); tick(); fixture.detectChanges();
+      del('lost one');
+      expect(bubbles().join()).not.toContain('lost one');
+      expect(chat.deleteMessage).not.toHaveBeenCalled();
+      end();
+    }));
+
+    it('deletes the open conversation up to the last message on screen and goes back to the list', fakeAsync(() => {
+      answer(true); openBob();
+      chat.getConversations.and.returnValue(of({ data: conversations().data.slice(1) }));
+      (q('.del-chat') as HTMLButtonElement).click(); tick(); fixture.detectChanges();
+      expect(chat.deleteConversation).toHaveBeenCalledOnceWith(2, 31);
+      expect(component.selected).toBeNull();
+      expect(names()).not.toContain('Bob Builder');
+      end();
+    }));
+
+    it('deletes from the list without opening the chat; No does nothing', fakeAsync(() => {
+      answer(false); init();
+      const click = () => { (qa('.conv-wrap .arch.del')[1] as HTMLButtonElement).click(); tick(); fixture.detectChanges(); };
+      click();
+      expect(chat.deleteConversation).not.toHaveBeenCalled();
+      answer(true); click();
+      expect(chat.deleteConversation).toHaveBeenCalledOnceWith(3, 20);
+      expect(component.selected).toBeNull();
+      end();
+    }));
   });
 });

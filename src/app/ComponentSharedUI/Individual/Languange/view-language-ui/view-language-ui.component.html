@@ -16,14 +16,13 @@
   </div>
 
   <!-- ✅ Language list -->
-  <div class="card-container" *ngIf="formLanguage.length > 0; else noLanguages">
-    <div *ngFor="let data of formLanguage; let i = index" class="mat-card-border">
+  <div class="language-list" *ngIf="formLanguage.length > 0; else noLanguages">
+    <div *ngFor="let data of formLanguage" class="language-item">
       <p>{{ data.language }}</p>
-      <div class="button-start">
-        <button mat-icon-button color="warn" (click)="removelanguage(data.id)" [disabled]="isDeleting">
-          <mat-icon>delete</mat-icon>
-        </button>
-      </div>
+      <button mat-icon-button type="button" color="warn" [attr.aria-label]="'Delete ' + data.language"
+        (click)="removelanguage(data)" [disabled]="isDeleting">
+        <mat-icon>delete</mat-icon>
+      </button>
     </div>
   </div>
 

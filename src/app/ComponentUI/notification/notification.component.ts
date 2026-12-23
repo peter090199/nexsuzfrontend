@@ -4,7 +4,7 @@ import { ChatService } from 'src/app/services/chat.service';
 import { ChatPopupComponent } from '../messages/chat-popup/chat-popup.component';
 import { EchoService } from 'src/app/services/echo.service';
 import { AuthService } from 'src/app/services/auth.service';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { Router } from '@angular/router';
 import { Optional } from '@angular/core';
 import { NotificationDeliveryService, ActivityItem } from 'src/app/services/notification-delivery.service';
@@ -16,6 +16,15 @@ export interface FeedItem {
   message?: any;
   activity?: ActivityItem;
 }
+
+/** How the bell opens the pop-up. The sizes for tablets and phones are under .notif-popup in nexsuz-design-system.scss. */
+export const NOTIFICATION_DIALOG: MatDialogConfig = {
+  width: '420px',
+  maxWidth: '100vw',
+  maxHeight: '90vh',
+  position: { top: '40px', right: '90px' },
+  panelClass: 'notif-popup',
+};
 
 @Component({
   selector: 'app-notification',
@@ -211,6 +220,8 @@ export class NotificationComponent implements OnInit {
     });
   }
   
+  close(): void { this.dialogRef?.close(); }
+
   closeNotifications(): void {
     this.notifications = [];
   }

@@ -37,22 +37,27 @@ export class ViewLanguageUIComponent implements OnInit {
   }
   isDeleting = false;
 
-removelanguage(id: number): void {
-  if (!confirm('Are you sure you want to delete this language?')) return;
+  /** asks with the app's global warning pop-up, like the other CV sections */
+  removelanguage(data: { id: number; language: string }): void {
+    if (this.isDeleting) { return; }
+    this.alert.popupWarning(data.language, 'Are you sure to delete this language?').then((result) => {
+      if (!result.value) { return; }
 
-  this.isDeleting = true;
-
-  this.languageService.deleteLanguage(id).subscribe({
-    next: () => {
-      this.formLanguage = this.formLanguage.filter((lang: { id: number; }) => lang.id !== id);
-      this.isDeleting = false;
-    },
-    error: err => {
-      console.error('Failed to delete language:', err);
-      this.isDeleting = false;
-    }
-  });
-}
+      this.isDeleting = true;
+      this.languageService.deleteLanguage(data.id).subscribe({
+        next: (res) => {
+          this.isDeleting = false;
+          if (res?.success === false) { this.alert.toastrError(res.message); return; }
+          this.formLanguage = this.formLanguage.filter((lang: { id: number; }) => lang.id !== data.id);
+          this.alert.toastrSuccess(res?.message || 'Language deleted successfully.');
+        },
+        error: (err) => {
+          this.isDeleting = false;
+          this.alert.toastrError(err?.error?.message || 'Failed to delete the language.');
+        }
+      });
+    });
+  }
 
   removelanguagexx(id: number) {
         this.languageService.deleteLanguage(id).subscribe({

@@ -75,7 +75,6 @@
               <button mat-button color="warn" type="button" *ngIf="previewUrl && !uploadingPhoto" (click)="removePhoto()">
                 <mat-icon>delete</mat-icon> Remove
               </button>
-              <div *ngIf="filename && !fileError" class="file-name">📎 {{ filename }}</div>
               <mat-error *ngIf="fileError">{{ fileError }}</mat-error>
             </div>
           </div>
@@ -333,31 +332,24 @@
                 </button>
               </mat-card-header>
 
-              <div>
-                <ng-container *ngIf="formSeminar.length > 0; else noData3">
-                  <div *ngFor="let data of formSeminar; let i = index">
-                    <mat-card-title>{{ data.seminar_title }}</mat-card-title>
-                    <mat-card-content>
-                      <p><strong>Provider:</strong> {{ data.seminar_provider }}</p>
-                      <p><strong>Date:</strong> {{ formatDate(data.date_completed) }}</p>
-                    </mat-card-content>
+              <!-- same layout as Education: one full-width card per seminar, one column -->
+              <ng-container *ngIf="formSeminar.length > 0; else noData3">
+                <mat-card-content *ngFor="let data of formSeminar">
+                  <mat-card-title>{{ data.seminar_title }}</mat-card-title>
+                  <p><strong>Provider:</strong> {{ data.seminar_provider }}</p>
+                  <p><strong>Date Completed:</strong> {{ formatDate(data.date_completed) }}</p>
 
-                    <div class="button-end">
-                      <button mat-button color="warn" (click)="removeSeminar(data)">
-                        <mat-icon>delete</mat-icon>
-                      </button>
-                      <button mat-button color="primary" (click)="editSeminar(data)">
-                        <mat-icon>edit</mat-icon>
-                      </button>
-                    </div>
-
-                    <mat-divider></mat-divider>
+                  <div class="button-end">
+                    <button mat-button color="warn" aria-label="Remove Seminar" (click)="removeSeminar(data)">
+                      <mat-icon>delete</mat-icon>
+                    </button>
+                    <button mat-button color="primary" aria-label="Edit Seminar" (click)="editSeminar(data)">
+                      <mat-icon>edit</mat-icon>
+                    </button>
                   </div>
-
-
-                </ng-container>
-              </div>
-
+                  <mat-divider></mat-divider>
+                </mat-card-content>
+              </ng-container>
 
               <!-- ❌ No data fallback -->
               <ng-template #noData3>
@@ -453,17 +445,18 @@
               <div *ngIf="formWorkExperience && formWorkExperience.length > 0; else noData6">
 
                 <div *ngFor="let data of formWorkExperience; let i = index">
-                  <mat-card-title>{{ data.company_name }}</mat-card-title>
+                  <!-- same layout as Education: everything of one record in one full-width card, one column -->
                   <mat-card-content>
+                    <mat-card-title>{{ data.company_name }}</mat-card-title>
                     <p><strong>Position: </strong> {{ data.position}} </p>
                     <p><strong>Job Description: </strong> {{ data.job_description}} </p>
                     <p><strong>Date Completed:</strong> {{ formatDate(data.date_completed) }}</p>
 
                     <div class="button-end">
-                      <button mat-button color="warn" (click)="removeWorkExp(data)">
+                      <button mat-button color="warn" aria-label="Remove Work Experience" (click)="removeWorkExp(data)">
                         <mat-icon>delete</mat-icon>
                       </button>
-                      <button mat-button color="primary" (click)="editWorkexperience(data)">
+                      <button mat-button color="primary" aria-label="Edit Work Experience" (click)="editWorkexperience(data)">
                         <mat-icon>edit</mat-icon>
                       </button>
                     </div>

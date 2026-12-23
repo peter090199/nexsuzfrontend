@@ -9,12 +9,6 @@ import { Router } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogConfig, MatDialogRef } from '@angular/material/dialog';
 import { AddLanguageUIComponent } from '../Languange/add-language-ui/add-language-ui.component';
-import { AddEducationUIComponent } from '../ProfessionalDev/add-education-ui/add-education-ui.component';
-import { AddSkillsUIComponent } from '../ProfessionalDev/add-skills-ui/add-skills-ui.component';
-import { AddTrainingsUiComponent } from '../ProfessionalDev/add-trainings-ui/add-trainings-ui.component';
-import { AddSeminarUiComponent } from '../ProfessionalDev/add-seminar-ui/add-seminar-ui.component';
-import { AddEmploymentUiComponent } from '../ProfessionalDev/add-employment-ui/add-employment-ui.component';
-import { AddCertificateUiComponent } from '../ProfessionalDev/add-certificate-ui/add-certificate-ui.component';
 import { ProfessionalService } from 'src/app/services/SharedServices/professional.service';
 import { NotificationsService } from 'src/app/services/Global/notifications.service';
 import { Observable } from 'rxjs';
@@ -320,96 +314,54 @@ export class UserCVComponent implements AfterViewInit {
     return `${year}-${month}-${day}`;
   }
 
-  editSeminar(data: any): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-    dialogConfig.data = data;
+  editSeminar(data: any): void { this.openSeminarForm(data); }
 
-    const dialogRef = this.dialog.open(AddSeminarUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadSeminarData();
-      }
-    });
+  /** one form for both: with a record it edits it, without one it adds a new seminar */
+  private openSeminarForm(seminar?: any): void {
+    const form = this.dialog.open(AddEditSeminarComponent, { width: '600px', data: seminar ?? null }).componentInstance;
+    form.saved.subscribe(() => this.loadSeminarData());   // the form stays open after saving
   }
 
-  editEducation(educ: any): void {
-    const dialogRef = this.dialog.open(AddEditEducationDialogComponent, {
-      width: '500px',
-      data: educ,
-    });
+  editEducation(educ: any): void { this.openEducationForm(educ); }
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        this.loadEducationData();
-      }
-    });
+  /** one form for both: with a record it edits it, without one it adds a new education */
+  private openEducationForm(education?: any): void {
+    const form = this.dialog.open(AddEditEducationDialogComponent, { width: '600px', data: education ?? null }).componentInstance;
+    form.saved.subscribe(() => this.loadEducationData());   // the form stays open after saving
   }
 
-  editTraining(data: any): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-    dialogConfig.data = data;
+  editTraining(data: any): void { this.openTrainingForm(data); }
 
-    const dialogRef = this.dialog.open(AddTrainingsUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadTrainingData();
-      }
-    });
+  /** one form for both: with a record it edits it, without one it adds a new training */
+  private openTrainingForm(training?: any): void {
+    const form = this.dialog.open(AddEditTrainingComponent, { width: '600px', data: training ?? null }).componentInstance;
+    form.saved.subscribe(() => this.loadTrainingData());   // the form stays open after saving
   }
 
+  editCertificate(data: any): void { this.openCertificateForm(data); }
 
-  editCertificate(data: any): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-    dialogConfig.data = data;
-
-    const dialogRef = this.dialog.open(AddCertificateUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadCertificateData();
-      }
-    });
+  /** one form for both: with a record it edits it, without one it adds a new certificate */
+  private openCertificateForm(certificate?: any): void {
+    const form = this.dialog.open(AddEditCertificateComponent, { width: '600px', data: certificate ?? null }).componentInstance;
+    form.saved.subscribe(() => this.loadCertificateData());   // the form stays open after saving
   }
 
-  editWorkexperience(data: any): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-    dialogConfig.data = data;
+  editWorkexperience(data: any): void { this.openWorkForm(data); }
 
-    const dialogRef = this.dialog.open(AddEmploymentUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadWorkExperienceData();
-      }
-    });
+  /** one form for both: with a record it edits it, without one it adds a new work experience */
+  private openWorkForm(work?: any): void {
+    const form = this.dialog.open(AddEditWorkExprienceComponent, { width: '600px', data: work ?? null }).componentInstance;
+    form.saved.subscribe(() => this.loadWorkExperienceData());   // the form stays open after saving
   }
-
 
   // Edit a skill
-  editSkills(skill: any): void {
-    const dialogRef = this.dialog.open(AddEditSkillsComponent, {
-      width: '500px',
-      data: skill,
-      autoFocus: false,
-    });
+  editSkills(skill: any): void { this.openSkillForm(skill); }
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadSkills();
-      }
-    });
+  /** one form for both: with a record it edits it, without one it adds a new skill */
+  private openSkillForm(skill?: any): void {
+    const form = this.dialog.open(AddEditSkillsComponent, { width: '600px', data: skill ?? null }).componentInstance;
+    form.saved.subscribe(() => this.loadSkills());   // the form stays open after saving
   }
-
 
   isLoading: boolean = false;
   removeEducation(education: any): void {
@@ -431,7 +383,7 @@ export class UserCVComponent implements AfterViewInit {
 
           },
           error: (error) => {
-            this.alert.toastrError(error.error);
+            this.alert.toastrError(error.error?.message || 'Delete failed.');
             this.isLoading = false;
           }
 
@@ -466,7 +418,7 @@ export class UserCVComponent implements AfterViewInit {
             },
             error: (error) => {
               this.isLoading = false;
-              this.alert.toastrError(error.error || 'Delete failed.');
+              this.alert.toastrError(error.error?.message || 'Delete failed.');
             }
           });
         }
@@ -491,7 +443,7 @@ export class UserCVComponent implements AfterViewInit {
             },
             error: (error) => {
               this.isLoading = false;
-              this.alert.toastrError(error.error || 'Delete failed.');
+              this.alert.toastrError(error.error?.message || 'Delete failed.');
             }
           });
         }
@@ -517,7 +469,7 @@ export class UserCVComponent implements AfterViewInit {
             },
             error: (error) => {
               this.isLoading = false;
-              this.alert.toastrError(error.error || 'Delete failed.');
+              this.alert.toastrError(error.error?.message || 'Delete failed.');
             }
           });
         }
@@ -540,7 +492,7 @@ export class UserCVComponent implements AfterViewInit {
   // }
 
   removeWorkExp(data: any): void {
-    this.alert.popupWarning(data.company_name, "Are you sure to delete this company_name?")
+    this.alert.popupWarning(data.company_name, "Are you sure to delete this work experience?")
       .then((result) => {
         if (result.value) {
           this.isLoading3 = true; // ✅ Show loading indicator
@@ -556,7 +508,7 @@ export class UserCVComponent implements AfterViewInit {
             },
             error: (error) => {
               this.isLoading3 = false;
-              this.alert.toastrError(error.error || 'Failed to delete skill.');
+              this.alert.toastrError(error.error?.message || 'Failed to delete work experience.');
             }
           });
         }
@@ -581,7 +533,7 @@ export class UserCVComponent implements AfterViewInit {
             },
             error: (error) => {
               this.isLoading = false;
-              this.alert.toastrError(error.error || 'Failed to delete skill.');
+              this.alert.toastrError(error.error?.message || 'Failed to delete skill.');
             }
           });
         }
@@ -1332,106 +1284,17 @@ export class UserCVComponent implements AfterViewInit {
       }
     });
   }
-  AddSkills(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = false;
-    dialogConfig.width = '600px';
+  AddSkills(): void { this.openSkillForm(); }
 
-    const dialogRef = this.dialog.open(AddSkillsUIComponent, dialogConfig);
+  AddEducation(): void { this.openEducationForm(); }
 
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadSkills();
-      }
-    });
-  }
+  AddTrainings(): void { this.openTrainingForm(); }
 
-  educationList: any[] = [];
-  AddEducationxxx(): void {
-    const dialogRef = this.dialog.open(AddEducationUIComponent, {
-      width: '600px',
-      data: { educationList: this.educationList }, // Pass current education list if needed
-    });
+  AddSeminar(): void { this.openSeminarForm(); }
 
-    dialogRef.afterClosed().subscribe((result) => {
-      if (result) {
-        // Update the education list with the data returned from the dialog
-        this.educationList = result;
-      }
-    });
-  }
+  AddEmployment(): void { this.openWorkForm(); }
 
-  AddEducation(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.width = '600px';
-    const dialogRef = this.dialog.open(AddEducationUIComponent, dialogConfig);
-
-    dialogRef.afterClosed().subscribe((formResult) => {
-      if (formResult) {
-        this.LoadEducationData();
-      }
-    });
-  }
-
-  AddTrainings(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-
-    const dialogRef = this.dialog.open(AddTrainingsUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadTrainingData();
-      }
-    });
-  }
-
-
-  AddSeminar(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-
-    const dialogRef = this.dialog.open(AddSeminarUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadSeminarData();
-      }
-    });
-  }
-
-
-
-  AddEmployment(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-
-    const dialogRef = this.dialog.open(AddEmploymentUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadWorkExperienceData();
-      }
-    });
-  }
-
-  AddCertificate(): void {
-    const dialogConfig = new MatDialogConfig();
-    dialogConfig.disableClose = true;
-    dialogConfig.autoFocus = true;
-    dialogConfig.width = '600px';
-
-    const dialogRef = this.dialog.open(AddCertificateUiComponent, dialogConfig);
-    dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.loadCertificateData();
-      }
-    });
-  }
+  AddCertificate(): void { this.openCertificateForm(); }
 
   lines: any = [];
 

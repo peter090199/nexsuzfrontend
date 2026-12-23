@@ -1,59 +1,41 @@
+/* the list scrolls inside the dialog and never grows past the screen */
 .container {
-  max-height: 400px;
+  max-height: min(400px, 60vh);
   overflow-y: auto;
-  padding: 16px;
-  /* Optional, to add some padding inside the container */
+  padding: 12px 4px;
 }
 
-.card-container {
-  max-height: 100%;
-  /* Ensure card container fills available height */
-  overflow-y: auto;
-}
 .loading-bar {
   margin-bottom: 1rem;
 }
 
-.button-start {
-  display: flex;
-  justify-content: flex-start;
-  /* aligns left */
+/* one column on every screen size: one card per language */
+.language-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
-  /* spacing between buttons */
-  margin-top: 8px;
 }
 
-.card-container {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
+/* name on the left, delete on the right; same card look as the qualification lists */
+.language-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 16px;
+  background: #fff;
+  border: 1px solid #e3e9f2;
+  border-left: 4px solid #0a66c2;
+  border-radius: 14px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .06);
 }
 
-p {
-  margin: 10px;
+.language-item p {
+  margin: 0;
   font-size: 14px;
-  font-family: 'Verdana', 'San-serif';
+  font-weight: 600;
+  overflow-wrap: anywhere;   /* long names wrap instead of widening the dialog */
 }
-
-.mat-card-border {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  border-radius: 8px;
-  box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.1);
-  margin-top: 10px;
-  max-width: 600px;
-  margin-bottom: 5px;
-
-}
-
-/* ---------- responsive (desktop unchanged) ---------- */
-
-/* the list never grows past the screen; long language names wrap instead of widening the dialog */
-.container { max-height: min(400px, 60vh); }
-.mat-card-border p { overflow-wrap: anywhere; }
-.mat-card-border { max-width: 100%; }
 
 .button-end {
   display: flex;
@@ -63,22 +45,7 @@ p {
   padding: 0;
 }
 
-/* Phones: one compact row per language (name, delete on the right), more of the list visible */
 @media (max-width: 600px) {
-  .container { padding: 8px 4px; max-height: 55vh; }
-
-  .mat-card-border {
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    margin-top: 8px;
-    margin-bottom: 0;
-  }
-
-  .mat-card-border p { flex: 1 1 auto; min-width: 0; margin: 10px 12px; }
-
-  .button-start { margin-top: 0; flex: none; }
-
+  .container { max-height: 55vh; padding: 8px 2px; }
   .button-end button { flex: 1 1 auto; }
 }

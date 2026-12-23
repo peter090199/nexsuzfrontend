@@ -1,33 +1,23 @@
-<button mat-icon-button type="button" class="close-button" aria-label="Close" [mat-dialog-close]="true">
+<button mat-icon-button type="button" class="close-button" aria-label="Close" [disabled]="loading" (click)="onNoClick()">
   <mat-icon color="warn">close</mat-icon>
 </button>
 
-<h2 mat-dialog-title>Edit Skill</h2>
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Skill' : 'Add Skill' }}</h2>
 
-<form #skillForm="ngForm">
+<form [formGroup]="skillForm" (ngSubmit)="submitForm()">
   <div mat-dialog-content>
     <mat-form-field appearance="standard" class="full-width">
-      <mat-label>Skill</mat-label>
-      <input
-        matInput
-        [(ngModel)]="data.skills"
-        name="skill"
-        required
-        [matAutocomplete]="auto" cdkFocusInitial 
-        (input)="filterSkills($any($event.target)?.value)"
-      />
-      <mat-autocomplete #auto="matAutocomplete" (optionSelected)="onSkillSelected($event)">
-        <mat-option *ngFor="let skill of filteredSkills" [value]="skill">
-          {{ skill }}
-        </mat-option>
+      <mat-label>Type or select a skill</mat-label>
+      <input matInput required maxlength="255" formControlName="skills" [matAutocomplete]="auto" />
+      <mat-autocomplete #auto="matAutocomplete">
+        <mat-option *ngFor="let skill of filteredSkills | async" [value]="skill">{{ skill }}</mat-option>
       </mat-autocomplete>
+      <mat-hint>Type your own skill, or select one from the list.</mat-hint>
+      <mat-error>Type a skill, or select one from the list.</mat-error>
     </mat-form-field>
   </div>
 
-  <div mat-dialog-actions class="button-end">
-    <button mat-raised-button color="warn" (click)="dialogRef.close()">Cancel</button>
-    <button mat-raised-button color="primary" (click)="updateSkill()" [disabled]="skillForm.invalid">
-      Update
-    </button>
+  <div class="button-end">
+    <button mat-raised-button type="submit" color="primary" [disabled]="loading">{{ loading ? (isEdit ? 'Updating…' : 'Saving…') : (isEdit ? 'Update' : 'Save') }}</button>
   </div>
 </form>

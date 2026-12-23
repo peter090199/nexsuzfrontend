@@ -1,4 +1,11 @@
 .example-chip-list {
-    width: 100%;
-  }
-  
+  width: 100%;
+}
+
+/* Add button on the right (the global .button-end class is not loaded in the app) */
+.button-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding-top: 16px;
+}

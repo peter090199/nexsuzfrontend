@@ -65,6 +65,10 @@
             [matTooltip]="isArchived(c) ? 'Unarchive' : 'Archive'">
             <mat-icon>{{ isArchived(c) ? 'unarchive' : 'archive' }}</mat-icon>
           </button>
+          <button type="button" class="arch del" (click)="deleteConversation(c, $event)"
+            [attr.aria-label]="'Delete conversation with ' + c.fullname" matTooltip="Delete">
+            <mat-icon>delete</mat-icon>
+          </button>
         </div>
 
         <!-- people (search) -->
@@ -112,6 +116,8 @@
         </span>
         <a mat-icon-button class="prof" *ngIf="selected.code" [routerLink]="profileLink(selected.code, selected.role_code || 'DEF-USERS')"
           matTooltip="View profile" aria-label="View profile"><mat-icon>person</mat-icon></a>
+        <button type="button" mat-icon-button class="del-chat" *ngIf="messages.length" (click)="deleteConversation(selected)"
+          matTooltip="Delete conversation" aria-label="Delete conversation"><mat-icon>delete</mat-icon></button>
       </header>
 
       <!-- translation language, remembered for each conversation -->
@@ -153,9 +159,11 @@
 
               <div class="stack">
                 <div class="line">
+                  <button type="button" class="act del" *ngIf="v.mine && v.state !== 'sending'" (click)="deleteMessage(v.m)" matTooltip="Delete" aria-label="Delete message"><mat-icon>delete</mat-icon></button>
                   <button type="button" class="act copy" *ngIf="v.mine" (click)="copy(v.m)" matTooltip="Copy" aria-label="Copy message"><mat-icon>content_copy</mat-icon></button>
                   <div class="bubble" data-no-translate>{{ v.m.message }}<app-see-translation [text]="v.m.message" [into]="chatLanguage"></app-see-translation></div>
                   <button type="button" class="act copy" *ngIf="!v.mine" (click)="copy(v.m)" matTooltip="Copy" aria-label="Copy message"><mat-icon>content_copy</mat-icon></button>
+                  <button type="button" class="act del" *ngIf="!v.mine" (click)="deleteMessage(v.m)" matTooltip="Delete" aria-label="Delete message"><mat-icon>delete</mat-icon></button>
                 </div>
 
                 <div class="foot" *ngIf="v.showTime || v.state === 'failed' || v.state === 'sending'">

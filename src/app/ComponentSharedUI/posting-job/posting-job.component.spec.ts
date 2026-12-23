@@ -26,4 +26,16 @@ describe('PostingJobComponent', () => {
   it('should create', () => {
     expect(component).toBeTruthy();
   });
+
+  it('the closed question type box shows an icon and its label once, not the icon name as text', async () => {
+    if (!component.questions.length) { component.addQuestion(); }
+    for (const t of component.questionTypes) {
+      component.questions.at(0).get('question_type')!.setValue(t.value);
+      fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges();
+      const box = fixture.nativeElement.querySelector('.qtype .mat-select-value') as HTMLElement;
+      const icon = box.querySelector('mat-icon')!;
+      expect(icon.textContent).toBe(t.icon);
+      expect(box.textContent!.replace(t.icon, '').trim()).toBe(t.label);
+    }
+  });
 });

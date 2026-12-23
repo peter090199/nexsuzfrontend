@@ -139,6 +139,14 @@ describe('SignInUIComponent password manager + Remember me', () => {
     expect(kept).not.toContain('Aa1!aaaa');
   });
 
+  it('starts the inactivity clock again, so an old visit does not end the new session', () => {
+    localStorage.setItem('nx_last_activity', String(Date.now() - 24 * 60 * 60 * 1000));
+    fixture.componentInstance.loginForm.setValue({ email: 'a@b.test', password: 'Aa1!aaaa', rememberMe: false });
+    fixture.componentInstance.onSubmit();
+    expect(Date.now() - Number(localStorage.getItem('nx_last_activity'))).toBeLessThan(5000);
+    localStorage.removeItem('nx_last_activity');
+  });
+
   it('without Remember me nothing outlives the tab, and an older remembered session is dropped', () => {
     localStorage.setItem('nexsuz_remembered_session', JSON.stringify({ token: 'old' }));
     fixture.componentInstance.loginForm.setValue({ email: 'a@b.test', password: 'Aa1!aaaa', rememberMe: false });

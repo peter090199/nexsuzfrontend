@@ -10,6 +10,7 @@ import { FeatureService } from 'src/app/services/AccountPlan/feature.service';
 import { SubscriptionService } from 'src/app/services/AccountPlan/subscription.service';
 import { PostAuthRedirectService } from 'src/app/services/Jobs/post-auth-redirect.service';
 import { forgetSession, rememberSession } from 'src/app/services/signIn/remembered-session';
+import { restartIdleClock } from 'src/app/services/inactivity.service';
 
 @Component({
   selector: 'app-sign-in-ui',
@@ -157,6 +158,7 @@ export class SignInUIComponent implements OnInit {
         this.saveRememberedEmail(email, !!rememberMe);
 
         // Save session
+        restartIdleClock();   // before the token: the first calls must not report an old visit's idle time
         sessionStorage.setItem('token', res.token);
         sessionStorage.setItem('role', res.role);
         // the account code is needed to tell "my own profile" from someone else's on every page, for every role

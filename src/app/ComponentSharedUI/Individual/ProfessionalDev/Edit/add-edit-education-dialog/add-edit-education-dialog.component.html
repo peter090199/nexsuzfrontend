@@ -1,20 +1,22 @@
-<button mat-icon-button type="button" class="close-button" aria-label="Close" [mat-dialog-close]="true">
+<button mat-icon-button type="button" class="close-button" aria-label="Close" [disabled]="loading" (click)="onNoClick()">
   <mat-icon color="warn">close</mat-icon>
 </button>
 
-<h2 mat-dialog-title>Edit Education</h2>
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Education' : 'Add Education' }}</h2>
 
-<form [formGroup]="educationForm" >
+<form [formGroup]="educationForm" (ngSubmit)="submitForm()">
   <div mat-dialog-content>
     <div class="form-row">
       <mat-form-field appearance="standard" class="half-width">
         <mat-label>Highest Education</mat-label>
-        <input matInput formControlName="highest_education" />
+        <input matInput required maxlength="255" formControlName="highest_education" />
+        <mat-error>Enter the education or degree.</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="standard" class="half-width">
         <mat-label>School Name</mat-label>
-        <input matInput formControlName="school_name" />
+        <input matInput required maxlength="255" formControlName="school_name" />
+        <mat-error>Enter the school name.</mat-error>
       </mat-form-field>
     </div>
 
@@ -24,48 +26,54 @@
         <mat-select formControlName="start_month">
           <mat-option *ngFor="let month of months" [value]="month">{{ month }}</mat-option>
         </mat-select>
+        <mat-error>Select the start month.</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="standard" class="half-width">
-        <mat-label>End Month</mat-label>
-        <mat-select formControlName="end_month">
-          <mat-option *ngFor="let month of months" [value]="month">{{ month }}</mat-option>
+        <mat-label>Start Year</mat-label>
+        <mat-select formControlName="start_year">
+          <mat-option *ngFor="let year of startYears" [value]="year">{{ year }}</mat-option>
         </mat-select>
+        <mat-error>Select the start year.</mat-error>
       </mat-form-field>
     </div>
 
     <div class="form-row">
       <mat-form-field appearance="standard" class="half-width">
-        <mat-label>Start Year</mat-label>
-        <mat-select formControlName="start_year">
-          <mat-option *ngFor="let year of years" [value]="year">{{ year }}</mat-option>
+        <mat-label>End Month</mat-label>
+        <mat-select formControlName="end_month">
+          <mat-option *ngIf="educationForm.value.status === 'ongoing'" [value]="null">Not finished yet</mat-option>
+          <mat-option *ngFor="let month of months" [value]="month">{{ month }}</mat-option>
         </mat-select>
+        <mat-error>Select the end month.</mat-error>
       </mat-form-field>
 
       <mat-form-field appearance="standard" class="half-width">
         <mat-label>End Year</mat-label>
         <mat-select formControlName="end_year">
-          <mat-option *ngFor="let year of years" [value]="year">{{ year }}</mat-option>
+          <mat-option *ngIf="educationForm.value.status === 'ongoing'" [value]="null">Not finished yet</mat-option>
+          <mat-option *ngFor="let year of endYears" [value]="year">{{ year }}</mat-option>
         </mat-select>
+        <mat-error>Select the end year.</mat-error>
       </mat-form-field>
     </div>
 
+    <p class="date-error" role="alert" *ngIf="educationForm.hasError('endBeforeStart')">The end date can't be before the start date.</p>
+
     <div class="form-row">
-     <mat-form-field appearance="standard" class="half-width">
+      <mat-form-field appearance="standard" class="half-width">
         <mat-label>Education Status</mat-label>
-        <mat-select formControlName="status">
+        <mat-select required formControlName="status">
           <mat-option *ngFor="let option of educationStatusOptions" [value]="option.value">
             {{ option.label }}
           </mat-option>
         </mat-select>
+        <mat-error>Select the status.</mat-error>
       </mat-form-field>
     </div>
   </div>
 
   <div class="button-end">
-    <button mat-raised-button color="warn" (click)="onNoClick()">Cancel</button>
-    <button mat-raised-button color="primary" [disabled]="educationForm.invalid" (click)="submitForm()">
-      Update
-    </button>
+    <button mat-raised-button type="submit" color="primary" [disabled]="loading">{{ loading ? (isEdit ? 'Updating…' : 'Saving…') : (isEdit ? 'Update' : 'Save') }}</button>
   </div>
 </form>

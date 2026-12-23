@@ -124,6 +124,19 @@ export class ChatService {
     return this.http.post<any>(`${_url}messages/read`, { sender_id: senderId }, { headers });
   }
 
+  /** Delete one message: only for me, or for both people (my own messages only) */
+  deleteMessage(id: number, scope: 'me' | 'everyone'): Observable<any> {
+    const headers = new HttpHeaders({ 'Authorization': `Bearer ${sessionStorage.getItem('token')}` });
+    return this.http.delete<any>(`${_url}messages/${id}`, { headers, params: { scope } });
+  }
+
+  /** Delete a whole conversation for me, up to the last message I have seen; the other person keeps theirs */
+  deleteConversation(userId: number, upTo: number | null): Observable<any> {
+    const headers = new HttpHeaders({ 'Authorization': `Bearer ${sessionStorage.getItem('token')}` });
+    const params: Record<string, number> = upTo ? { up_to: upTo } : {};
+    return this.http.delete<any>(`${_url}conversations/${userId}`, { headers, params });
+  }
+
   // Send Message
   sendMessage(receiverId: number, message: string): Observable<any> {
     const url = `${_url}send-message`;

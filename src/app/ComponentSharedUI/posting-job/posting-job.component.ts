@@ -446,6 +446,7 @@ export class PostingJobComponent implements OnInit, OnDestroy {
   }
 
   typeIcon(t: string): string { return this.questionTypes.find(x => x.value === t)?.icon || 'help_outline'; }
+  typeLabel(t: string): string { return this.questionTypes.find(x => x.value === t)?.label || ''; }
 
   // ------------------------------------------------------------------ templates
   private loadTemplates(): void {

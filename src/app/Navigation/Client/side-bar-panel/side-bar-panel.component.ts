@@ -257,7 +257,7 @@ import { filter } from 'rxjs/operators';
 
 import { SigInService } from 'src/app/services/signIn/sig-in.service';
 import { TNavigationService } from 'src/app/services/TNavigation/tnavigation.service';
-import { NotificationComponent } from 'src/app/ComponentUI/notification/notification.component';
+import { NOTIFICATION_DIALOG, NotificationComponent } from 'src/app/ComponentUI/notification/notification.component';
 import { MatDialog } from '@angular/material/dialog';
 import { EchoService } from 'src/app/services/echo.service';
 import { NotificationPrefsService } from 'src/app/services/notification-prefs.service';
@@ -442,6 +442,7 @@ export class SideBarPanelComponent implements OnInit, OnDestroy {
 
       this.rawMenu = formatted;
       this.applyFeatureFilter();
+      this.updatePageTitle();            // a page opened by its address: the menu arrives after the page
       this.expandActiveParents();
       this.startInquiryBadge();
 
@@ -673,12 +674,7 @@ export class SideBarPanelComponent implements OnInit, OnDestroy {
   }
 
   openNotifications(): void {
-    const dialogRef = this.dialog.open(NotificationComponent, {
-      width: '400px',
-      maxHeight: '90vh',
-      position: { top: '40px', right: '90px' },
-      panelClass: 'custom-notification-popup',
-    });
+    const dialogRef = this.dialog.open(NotificationComponent, NOTIFICATION_DIALOG);
 
     dialogRef.afterClosed().subscribe(() => this.loadRealtimeCounts());
   }
@@ -690,30 +686,27 @@ export class SideBarPanelComponent implements OnInit, OnDestroy {
   }
 
   // ================= ROUTE TITLE =================
+  /** pages that are opened from a link or button, not from the menu */
+  private static readonly PAGE_TITLES: { [route: string]: string } = {
+    'profile': 'Profile', 'client_profile': 'Profile', 'settings': 'Settings', 'user-cv': 'Resume / CV', 'message': 'Messaging',
+    'my-applications': 'My Job Applications', 'applied-jobs': 'Applied jobs', 'apply-job': 'Jobs', 'recommended-jobs': 'Jobs',
+    'posting-job': 'Job Vacancies', 'checkout': 'Subscription Plan', 'subscription': 'Subscription Plan',
+  };
+
+  /** the top bar title: the page's own menu label, or its name above. Runs on every page change and when the menu arrives. */
   updatePageTitle(): void {
-    const currentUrl = this.router.url;
-
-    const mainItem = this.menuItems.find(item =>
-      currentUrl.includes(item.route)
-    );
-
-    if (mainItem) {
-      this.pageTitle = mainItem.label;
+    const [path, query = ''] = this.router.url.split('#')[0].split('?');
+    const page = path.split('/').filter(Boolean)[1] || '';                 // /DEF-USERS/<page>/...
+    if (page === 'search') {
+      this.pageTitle = /(^|&)type=people(&|$)/.test(query) ? 'Search' : 'Jobs';   // the search page opens on Jobs
       return;
     }
 
-    for (const item of this.menuItems) {
-      const sub = item.submenus?.find((subItem: any) =>
-        currentUrl.includes(subItem.route)
-      );
-
-      if (sub) {
-        this.pageTitle = sub.label || sub.description;
-        return;
-      }
-    }
-
-    this.pageTitle = 'Dashboard';
+    // whole route names only: "jobs" must not match "applied-jobs"
+    const isPage = (route: any) => !!page && String(route || '').replace(/^\/+/, '').split(/[/?]/)[0] === page;
+    const entries = this.rawMenu.reduce((all: any[], item: any) => [...all, item, ...(item.submenus || [])], []);
+    const entry = entries.find((e: any) => isPage(e.route));
+    this.pageTitle = entry?.label || entry?.description || SideBarPanelComponent.PAGE_TITLES[page] || 'Dashboard';
   }
 
   // ================= AUTH =================

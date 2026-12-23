@@ -67,8 +67,9 @@ const RUN_GAP_MS = 5 * 60 * 1000;
 /**
  * Messages page (Messenger-style). Everything on screen comes from the existing Laravel API:
  *   GET conversations · GET receivemessages/{id} · POST send-message · POST messages/read
+ *   DELETE messages/{id} · DELETE conversations/{id} (hidden for me, or for both when I delete my own message for everyone)
  *   GET getActiveUsers (people) · GET update_count (unread total) · Pusher count channel + polling for new mail.
- * Reactions, reply, edit, delete, attachments, voice and typing are NOT offered: the backend has no support for them.
+ * Reactions, reply, edit, attachments, voice and typing are NOT offered: the backend has no support for them.
  */
 @Component({
   selector: 'app-messenger-chat',
@@ -145,6 +146,8 @@ export class MessengerChatComponent implements OnInit, AfterViewInit, OnDestroy 
   private dialogRef?: MatDialogRef<unknown>;
   private tmpSeq = 0;
   private refreshing = false;
+  /** deleted here: a refresh that was already on its way must not bring them back */
+  private deletedIds = new Set<number | string>();
 
   constructor(
     private injector: Injector,
@@ -462,7 +465,7 @@ export class MessengerChatComponent implements OnInit, AfterViewInit, OnDestroy 
     this.chat.getMessages(peer.user_id).subscribe({
       next: (res: any) => {
         if (this.selected?.user_id !== peer.user_id) { return; }          // the user already switched chats
-        const server: ChatMessage[] = Array.isArray(res) ? res : [];
+        const server: ChatMessage[] = (Array.isArray(res) ? res : []).filter((m: ChatMessage) => !this.deletedIds.has(m.id));
         const pending = this.messages.filter(m => m._status);              // not on the server (yet)
         const before = this.messages.filter(m => !m._status).length;
         const incomingNew = server.filter(m => m.sender_id !== this.myUserId).length -
@@ -599,6 +602,61 @@ export class MessengerChatComponent implements OnInit, AfterViewInit, OnDestroy 
       document.body.removeChild(t);
       ok ? this.notify.toastrSuccess('Message copied.') : this.notify.toastrError('Could not copy the message.');
     }
+  }
+
+  // =================================================================== deleting
+  /** My own message: for everyone or only for me. Someone else's: only for me. A message that was never sent just goes. */
+  async deleteMessage(m: ChatMessage): Promise<void> {
+    if (m._status === 'sending') { return; }
+    if (m._status === 'failed') { this.dropMessage(m); return; }
+
+    let scope: 'me' | 'everyone' | null;
+    if (m.sender_id === this.myUserId) { scope = await this.notify.popupDeleteMessage(); }
+    else {
+      const answer = await this.notify.popupWarning('Delete message?', 'It is deleted only for you. The other person still sees it.');
+      scope = answer.value ? 'me' : null;
+    }
+    if (!scope) { return; }
+
+    this.chat.deleteMessage(Number(m.id), scope).subscribe({
+      next: () => {
+        this.dropMessage(m);
+        this.notify.toastrSuccess('Message deleted.');
+        this.loadConversations();
+        this.chat.loadNotifications();
+      },
+      error: (err: any) => this.notify.toastrError(err?.error?.message || 'Message not deleted. Check your connection and try again.')
+    });
+  }
+
+  private dropMessage(m: ChatMessage): void {
+    this.deletedIds.add(m.id);
+    this.messages = this.messages.filter(x => x.id !== m.id);
+    this.rebuild();
+  }
+
+  /** The whole conversation, for me only. Anything newer than what is on screen stays. */
+  async deleteConversation(p: Peer, event?: Event): Promise<void> {
+    event?.stopPropagation();
+    const listed = this.conversations.find(c => c.user_id === p.user_id)?.last_message?.id;
+    const onScreen = this.selected?.user_id === p.user_id ? this.messages.filter(m => !m._status).map(m => Number(m.id)) : [];
+    const upTo = onScreen.length ? Math.max(...onScreen) : (listed ?? null);
+
+    const answer = await this.notify.popupWarning('Delete conversation?',
+      `All messages with ${p.fullname} are deleted only for you. This cannot be undone.`);
+    if (!answer.value) { return; }
+
+    this.chat.deleteConversation(p.user_id, upTo).subscribe({
+      next: () => {
+        if (this.selected?.user_id === p.user_id) { this.closeChat(); }
+        this.conversations = this.conversations.filter(c => c.user_id !== p.user_id);
+        if (this.archived.delete(p.user_id)) { this.saveArchived(); }
+        this.notify.toastrSuccess('Conversation deleted.');
+        this.loadConversations();
+        this.chat.loadNotifications();
+      },
+      error: (err: any) => this.notify.toastrError(err?.error?.message || 'Conversation not deleted. Check your connection and try again.')
+    });
   }
 
   // =================================================================== scrolling

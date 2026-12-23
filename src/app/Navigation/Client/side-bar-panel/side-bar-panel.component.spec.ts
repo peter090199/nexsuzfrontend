@@ -1,4 +1,5 @@
 import { NexsuzTestingModule } from 'src/testing/nexsuz-testing.module';
+import { of } from 'rxjs';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
@@ -82,5 +83,34 @@ describe('SideBarPanelComponent', () => {
       expect(css).toContain('@media (max-width: 359.98px)');
       expect(css).toContain('max-width: 92vw');
     });
+  });
+
+  describe('top bar title', () => {
+    const at = (url: string) => { spyOnProperty((component as any).router, 'url').and.returnValue(url); component.updatePageTitle(); return component.pageTitle; };
+    beforeEach(() => { (component as any).rawMenu = [
+      { label: 'Dashboard', route: 'dashboard', submenus: [] }, { label: 'Home', route: 'home', submenus: [] },
+      { label: 'My Nexsuz', route: 'network', submenus: [] }, { label: 'Jobs', route: 'recommended-jobs/:transNo', submenus: [] },
+      { label: 'System', route: '#', submenus: [{ description: 'Roles', route: 'role' }] },
+    ]; });
+
+    const cases: [string, string][] = [['home', 'Home'], ['home?topic=Hiring', 'Home'], ['network', 'My Nexsuz'], ['recommended-jobs/TR-1', 'Jobs'], ['role', 'Roles'],
+      ['settings?section=resume', 'Settings'], ['profile/702', 'Profile'], ['user-cv', 'Resume / CV'], ['my-applications', 'My Job Applications'],
+      ['applied-jobs', 'Applied jobs'], ['search?type=people', 'Search'], ['search?type=jobs', 'Jobs'], ['search', 'Jobs'], ['dashboard', 'Dashboard']];
+    cases.forEach(([url, title]) => it(url + ' is "' + title + '"', () => expect(at('/DEF-USERS/' + url)).toBe(title)));
+
+    it('a page opened by its address gets its title once the menu has loaded', async () => {
+      (component as any).rawMenu = [];
+      expect(at('/DEF-USERS/network')).toBe('Dashboard');
+      spyOn((component as any).navigationService, 'getData').and.returnValue(of([{ description: 'My Nexsuz', route: 'network', sort: 1, submenus: [] }]));
+      await component.fetchModules();
+      expect(component.pageTitle).toBe('My Nexsuz');
+    });
+  });
+
+  it('phone tab labels are tall enough for letters like g and y', () => {
+    component.isMobile = true; fixture.detectChanges();
+    const label = (fixture.nativeElement as HTMLElement).querySelector('.tab-label') as HTMLElement;
+    const css = getComputedStyle(label);
+    expect(parseFloat(css.lineHeight) / parseFloat(css.fontSize)).toBeGreaterThan(1.3);
   });
 });

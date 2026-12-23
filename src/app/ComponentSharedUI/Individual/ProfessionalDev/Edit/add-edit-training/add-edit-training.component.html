@@ -1,43 +1,35 @@
-<button mat-icon-button type="button" class="close-button" aria-label="Close" [mat-dialog-close]="true">
+<button mat-icon-button type="button" class="close-button" aria-label="Close" [disabled]="loading" (click)="onNoClick()">
   <mat-icon color="warn">close</mat-icon>
 </button>
 
-<h2 mat-dialog-title>Edit Training</h2>
-<form #trainingForm="ngForm">
+<h2 mat-dialog-title>{{ isEdit ? 'Edit Training' : 'Add Training' }}</h2>
+
+<form [formGroup]="trainingForm" (ngSubmit)="submitForm()">
   <div mat-dialog-content>
-    <!-- School Name -->
-        <mat-form-field appearance="standard" class="full-width">
-            <mat-label>Training Title</mat-label>
-            <input matInput [(ngModel)]="data.training_title" name="training_title" required />
-          </mat-form-field>
+    <mat-form-field appearance="standard" class="full-width">
+      <mat-label>Training Title</mat-label>
+      <input matInput required maxlength="255" formControlName="training_title" />
+      <mat-error>Enter the training title.</mat-error>
+    </mat-form-field>
 
-        <mat-form-field appearance="standard" class="full-width">
-          <mat-label>Training Provider</mat-label>
-          <input matInput [(ngModel)]="data.training_provider" name="training_provider" required />
-        </mat-form-field>
-        
-      <mat-form-field appearance="standard" class="full-width">
-        <mat-label>Date Completed</mat-label>
-        <input
-          matInput
-          [matDatepicker]="picker"
-          [(ngModel)]="data.date_completed"
-          name="date_completed"
-          required
-        />
-        <mat-datepicker-toggle
-          matSuffix
-          [for]="picker"
-        ></mat-datepicker-toggle>
-        <mat-datepicker #picker></mat-datepicker>
-      </mat-form-field>
+    <mat-form-field appearance="standard" class="full-width">
+      <mat-label>Training Provider</mat-label>
+      <input matInput required maxlength="255" formControlName="training_provider" />
+      <mat-error>Enter the provider.</mat-error>
+    </mat-form-field>
 
+    <mat-form-field appearance="standard" class="full-width">
+      <mat-label>Date Completed</mat-label>
+      <input matInput required [matDatepicker]="picker" [max]="today" formControlName="date_completed" />
+      <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
+      <mat-datepicker #picker nxResponsiveDatepicker></mat-datepicker>
+      <mat-error>
+        {{ trainingForm.get('date_completed')?.hasError('matDatepickerMax') ? "The date can't be in the future." : 'Select the date completed.' }}
+      </mat-error>
+    </mat-form-field>
   </div>
 
   <div class="button-end">
-    <button mat-raised-button color="warn"  (click)="onNoClick()">Cancel</button>
-    <button mat-raised-button color="primary"[disabled]="!trainingForm.valid" (click)="save()">
-      Update
-    </button>
+    <button mat-raised-button type="submit" color="primary" [disabled]="loading">{{ loading ? (isEdit ? 'Updating…' : 'Saving…') : (isEdit ? 'Update' : 'Save') }}</button>
   </div>
 </form>

@@ -1,8 +1,11 @@
 <section class="section">
   <div class="feed-wrapper">
-    <button *ngIf="newPostsAvailable" mat-raised-button color="primary" (click)="prependNewPosts()">
-      New Posts
-    </button>
+    <div class="new-posts" *ngIf="newPostsAvailable" role="status">
+      <button type="button" (click)="showNewPosts()" data-testid="new-posts">
+        <mat-icon aria-hidden="true">arrow_upward</mat-icon>
+        {{ tooManyNew ? 'New posts' : newPostsQueue.length === 1 ? '1 new post' : newPostsQueue.length + ' new posts' }}
+      </button>
+    </div>
 
   <!-- posts about one topic (a topic clicked under a post) -->
   <div class="topic-banner" *ngIf="topic" role="status" data-testid="topic-banner">

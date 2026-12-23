@@ -1,7 +1,10 @@
   <div class="notif-head">
     <h2 class="notif-title">Notifications</h2>
-    <button mat-button color="primary" class="read-all-btn" (click)="markAllAsRead()" [disabled]="isLoading || !unreadNotifications().length">
-      <mat-icon>done_all</mat-icon> Mark messages read
+    <button mat-button color="primary" class="read-all-btn" aria-label="Mark messages read" (click)="markAllAsRead()" [disabled]="isLoading || !unreadNotifications().length">
+      <mat-icon>done_all</mat-icon> <span class="read-all-text">Mark messages read</span>
+    </button>
+    <button mat-icon-button type="button" class="notif-close" aria-label="Close notifications" (click)="close()">
+      <mat-icon>close</mat-icon>
     </button>
   </div>
 
@@ -17,40 +20,42 @@
 
   <mat-progress-bar *ngIf="isLoading || activityLoading" mode="indeterminate" color="primary"></mat-progress-bar>
 
-  <div class="no-notifications" *ngIf="activityError">
-    Couldn't load your activity. <button mat-button color="primary" (click)="loadActivity()">Try again</button>
-  </div>
+  <div class="notif-body">
+    <div class="no-notifications" *ngIf="activityError">
+      Couldn't load your activity. <button mat-button color="primary" (click)="loadActivity()">Try again</button>
+    </div>
 
-  <div class="no-notifications" *ngIf="!isLoading && !activityLoading && !visibleFeed().length">
-    <mat-icon>notifications_none</mat-icon>
-    <p>You're all caught up</p>
-  </div>
+    <div class="no-notifications" *ngIf="!isLoading && !activityLoading && !visibleFeed().length">
+      <mat-icon>notifications_none</mat-icon>
+      <p>You're all caught up</p>
+    </div>
 
-  <ul class="activity-list" *ngIf="visibleFeed().length">
-    <li *ngFor="let item of visibleFeed()" class="activity-item" [class.unread]="item.unread" (click)="open(item)" tabindex="0"
-      (keydown.enter)="open(item)" role="button">
-      <ng-container *ngIf="item.kind === 'message'; else actRow">
-        <span class="act-av">
-          <img [src]="item.message.photo_pic || 'assets/images/default.png'" nxFallback alt="" />
-          <mat-icon class="act-badge">chat_bubble</mat-icon>
-        </span>
-        <span class="act-text">
-          <span><strong data-no-translate>{{ item.message.fullname }}</strong> sent you a message</span>
-          <span class="msg-line" data-no-translate>{{ item.message.message }}</span>
-          <time>{{ ago(item.date) }}</time>
-        </span>
-      </ng-container>
-      <ng-template #actRow>
-        <span class="act-av">
-          <img [src]="item.activity?.actor?.photo_pic || 'assets/images/default.png'" nxFallback alt="" />
-          <mat-icon class="act-badge">{{ activityIcon(item.activity!) }}</mat-icon>
-        </span>
-        <span class="act-text">
-          <span><strong>{{ item.activity?.actor?.fullname || (item.activity?.type === 'subscription_payment' ? 'NEXSUZ' : 'Someone') }}</strong> {{ item.activity?.text }}</span>
-          <span class="act-excerpt" *ngIf="item.activity?.excerpt">"{{ item.activity?.excerpt }}"</span>
-          <time>{{ ago(item.date) }}</time>
-        </span>
-      </ng-template>
-      <i class="act-unread" *ngIf="item.unread" aria-label="New"></i>
-    </li>
-  </ul>
+    <ul class="activity-list" *ngIf="visibleFeed().length">
+      <li *ngFor="let item of visibleFeed()" class="activity-item" [class.unread]="item.unread" (click)="open(item)" tabindex="0"
+        (keydown.enter)="open(item)" role="button">
+        <ng-container *ngIf="item.kind === 'message'; else actRow">
+          <span class="act-av">
+            <img [src]="item.message.photo_pic || 'assets/images/default.png'" nxFallback alt="" />
+            <mat-icon class="act-badge">chat_bubble</mat-icon>
+          </span>
+          <span class="act-text">
+            <span><strong data-no-translate>{{ item.message.fullname }}</strong> sent you a message</span>
+            <span class="msg-line" data-no-translate>{{ item.message.message }}</span>
+            <time>{{ ago(item.date) }}</time>
+          </span>
+        </ng-container>
+        <ng-template #actRow>
+          <span class="act-av">
+            <img [src]="item.activity?.actor?.photo_pic || 'assets/images/default.png'" nxFallback alt="" />
+            <mat-icon class="act-badge">{{ activityIcon(item.activity!) }}</mat-icon>
+          </span>
+          <span class="act-text">
+            <span><strong>{{ item.activity?.actor?.fullname || (item.activity?.type === 'subscription_payment' ? 'NEXSUZ' : 'Someone') }}</strong> {{ item.activity?.text }}</span>
+            <span class="act-excerpt" *ngIf="item.activity?.excerpt">"{{ item.activity?.excerpt }}"</span>
+            <time>{{ ago(item.date) }}</time>
+          </span>
+        </ng-template>
+        <i class="act-unread" *ngIf="item.unread" aria-label="New"></i>
+      </li>
+    </ul>
+  </div>

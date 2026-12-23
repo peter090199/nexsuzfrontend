@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
-import { AddEducationUIComponent } from 'src/app/ComponentSharedUI/Individual/ProfessionalDev/add-education-ui/add-education-ui.component';
+import { AddEditEducationDialogComponent } from 'src/app/ComponentSharedUI/Individual/ProfessionalDev/Edit/add-edit-education-dialog/add-edit-education-dialog.component';
 import { ProfessionalService } from '../SharedServices/professional.service';
 import Swal from 'sweetalert2';
 
@@ -51,6 +51,20 @@ export class NotificationsService {
     });
   }
 
+  /** Deleting my own chat message: for everyone, only for me, or keep it (null) */
+  popupDeleteMessage(): Promise<'everyone' | 'me' | null> {
+    return Swal.fire({
+      title: 'Delete message?',
+      text: 'Delete it for everyone in this chat, or only for you?',
+      icon: 'warning',
+      showCancelButton: true,
+      showDenyButton: true,
+      confirmButtonText: 'Delete for everyone',
+      denyButtonText: 'Delete for me',
+      cancelButtonText: 'Cancel'
+    }).then(result => result.isConfirmed ? 'everyone' : result.isDenied ? 'me' : null);
+  }
+
   popup(title: string, text: string) {
     return Swal.fire({
       title: title,
@@ -87,7 +101,7 @@ export class NotificationsService {
       } else if (result.isDenied) {
         const dialogConfig = new MatDialogConfig();
         dialogConfig.width = '500px';
-        const dialogRef = this.dialog.open(AddEducationUIComponent, dialogConfig);
+        const dialogRef = this.dialog.open(AddEditEducationDialogComponent, dialogConfig);
 
         dialogRef.afterClosed().subscribe(() => {
           this.refreshFormData();

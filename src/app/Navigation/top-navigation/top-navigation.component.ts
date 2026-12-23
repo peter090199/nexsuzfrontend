@@ -10,7 +10,7 @@ import { slideUp, slideFade } from 'src/app/animations';
 import { ChatPopupComponent } from 'src/app/ComponentUI/messages/chat-popup/chat-popup.component';
 import { MatDialog } from '@angular/material/dialog';
 import { ChatService } from 'src/app/services/chat.service';
-import { NotificationComponent } from 'src/app/ComponentUI/notification/notification.component';
+import { NOTIFICATION_DIALOG, NotificationComponent } from 'src/app/ComponentUI/notification/notification.component';
 import { NotificationService } from 'src/app/services/notification.service';
 import { NotificationPrefsService } from 'src/app/services/notification-prefs.service';
 import { NotificationDeliveryService } from 'src/app/services/notification-delivery.service';
@@ -365,13 +365,7 @@ export class TopNavigationComponent implements OnInit, OnDestroy {
 
 
   openNotifications(): void {
-    const dialogRef = this.dialog.open(NotificationComponent, {
-      width: '400px',
-      minHeight: 'auto',
-      maxHeight: '90vh',
-      position: { top: '40px', right: '90px' },
-      panelClass: 'custom-notification-popup'
-    });
+    const dialogRef = this.dialog.open(NotificationComponent, NOTIFICATION_DIALOG);
     dialogRef.afterClosed().subscribe(() => { this.loadRealtimeCounts(); this.delivery.refreshActivity(); });
   }
 

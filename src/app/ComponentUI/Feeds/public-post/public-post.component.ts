@@ -8,6 +8,7 @@ import {
   ElementRef,
   QueryList,
   Input,
+  NgZone,
   ChangeDetectorRef
 } from '@angular/core';
 
@@ -15,8 +16,8 @@ import { MatDialog, MatDialogConfig } from '@angular/material/dialog';
 import { ActivatedRoute, Router } from '@angular/router';
 import { normalizeTopic } from 'src/app/ComponentSharedUI/Public/post-topics';
 
-import { Subject, Subscription, forkJoin } from 'rxjs';
-import { takeUntil, finalize } from 'rxjs/operators';
+import { EMPTY, Subject, fromEvent, interval } from 'rxjs';
+import { catchError, debounceTime, filter, map, switchMap, takeUntil } from 'rxjs/operators';
 
 import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 
@@ -68,11 +69,11 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   userReactions: any = {};
   isPopupVisible: any = {};
 
+  /** new posts that wait behind the "new posts" button while the reader is further down */
   newPostsQueue: any[] = [];
-  newPostsAvailable = false;
+  get newPostsAvailable(): boolean { return this.newPostsQueue.length > 0; }
 
   private destroy$ = new Subject<void>();
-  private realtimeSub?: Subscription;
   private observer?: IntersectionObserver;
   public sharedRoutinesService: SharedRoutinesService;
   reaction = [
@@ -101,7 +102,9 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
     private shareActions: PostShareActions,
     private route: ActivatedRoute,
     private router: Router,
-    private feedEvents: FeedEventService
+    private feedEvents: FeedEventService,
+    private zone: NgZone,
+    private host: ElementRef<HTMLElement>
   ) { }
 
   hoverVisible = false;
@@ -122,7 +125,6 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
       if (topic === this.topic && this.loadSeq > 0) { return; }
       this.topic = topic;
       this.newPostsQueue = [];
-      this.newPostsAvailable = false;
       this.loadPosts();
     });
     this.listenRealtime();
@@ -142,7 +144,6 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    this.realtimeSub?.unsubscribe();
     this.observer?.disconnect();
   }
 
@@ -151,7 +152,6 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   loadingMore = false;
   loadError = '';
   hasMore = false;
-  private page = 1;
   private readonly perPage = 10;
 
   /** ?topic=Leadership (a topic clicked under a post): the feed shows the posts about it */
@@ -159,7 +159,6 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   private loadSeq = 0;
 
   loadPosts(silent = false): void {
-    this.page = 1;
     this.loadError = '';
     if (!silent) { this.isLoadingPosts = true; }
     const seq = ++this.loadSeq;   // switching topics quickly: an older answer never replaces a newer one
@@ -173,6 +172,10 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
           return;
         }
         this.posts = this.mapPosts(res.data);
+        this.newPostsQueue = [];
+        this.tooManyNew = false;
+        this.newestAt = '';
+        this.noteNewest(res.data);
         this.hasMore = (res.data || []).length >= this.perPage;
       },
       error: (err) => {
@@ -188,13 +191,14 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
     this.loadingMore = true;
 
     const seq = this.loadSeq;
-    this.postService.getFeed(this.page + 1, this.perPage, this.topic).subscribe({
+    // counted from what is loaded: new posts on top push the older ones further down the server's list
+    const page = Math.max(2, Math.floor((this.posts.length + this.newPostsQueue.length) / this.perPage) + 1);
+    this.postService.getFeed(page, this.perPage, this.topic).subscribe({
       next: (res: any) => {
         this.loadingMore = false;
         if (seq !== this.loadSeq) { return; }   // the topic changed meanwhile
         if (!res?.success) { return; }
-        this.page++;
-        this.posts = [...this.posts, ...this.mapPosts(res.data)];
+        this.posts = [...this.posts, ...this.mapPosts(this.unknown(res.data))];
         this.hasMore = (res.data || []).length >= this.perPage;
       },
       error: () => {
@@ -244,20 +248,89 @@ export class PublicPostComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   // ================= REALTIME =================
+  // The live signal only says "something was published" (never what, or by whom), so the API is asked what THIS viewer
+  // may see. Without the live connection the same question is asked every 30 seconds while the page is visible.
+  private readonly pollMs = 30000;
+  private readonly maxNew = 20;             // the API's limit for one answer
+  private readonly check$ = new Subject<void>();
+  private newestAt = '';                    // created_at of the newest post known here, exactly as the server wrote it
+  tooManyNew = false;               // more new posts than one answer holds: showing them reloads the feed
+  private showMine = false;                 // the composer was just used: my own post shows at once
+
   listenRealtime(): void {
-    this.realtimeSub = this.echoService.newPost$
-      .pipe(takeUntil(this.destroy$))
-      .subscribe(post => {
-        if (this.topic) { return; }   // a live post may not be about this topic: the topic list stays as it is
-        this.newPostsQueue.unshift(this.formatPost(post));
-        this.newPostsAvailable = true;
-      });
+    this.check$.pipe(
+      debounceTime(400),                    // several posts at once: one request
+      filter(() => !this.topic && !this.isLoadingPosts && !this.loadError),
+      switchMap(() => {
+        const seq = this.loadSeq;
+        const call$ = this.newestAt ? this.postService.getNewPosts(this.newestAt) : this.postService.getFeed(1, this.perPage, '');
+        return call$.pipe(map((res: any) => ({ res, seq })), catchError(() => EMPTY));   // quietly: the next check tries again
+      }),
+      takeUntil(this.destroy$)
+    ).subscribe(({ res, seq }) => {
+      if (seq === this.loadSeq && res?.success) { this.receive(res.data || []); }
+    });
+
+    this.echoService.newPost$.pipe(takeUntil(this.destroy$)).subscribe(() => this.check$.next());
+    interval(this.pollMs).pipe(takeUntil(this.destroy$)).subscribe(() => { if (!document.hidden) { this.check$.next(); } });
+    fromEvent(document, 'visibilitychange').pipe(takeUntil(this.destroy$)).subscribe(() => { if (!document.hidden) { this.check$.next(); } });
+
+    // back at the top: the waiting posts appear by themselves (scrolling itself never re-renders the page)
+    this.zone.runOutsideAngular(() => fromEvent(document, 'scroll', { capture: true, passive: true } as any)
+      .pipe(filter(() => this.newPostsAvailable && this.canShowNow()), takeUntil(this.destroy$))
+      .subscribe(() => this.zone.run(() => this.addNewPosts())));
   }
 
-  prependNewPosts(): void {
-    this.posts = [...this.newPostsQueue, ...this.posts];
+  /** after my own post: look now, and show it wherever I am on the page */
+  checkMyNewPost(): void {
+    this.showMine = true;
+    this.check$.next();
+  }
+
+  private receive(rows: any[]): void {
+    this.tooManyNew = this.tooManyNew || (!!this.newestAt && rows.length >= this.maxNew);
+    const fresh = this.mapPosts(this.unknown(rows));
+    this.noteNewest(rows);
+    this.newPostsQueue = [...fresh, ...this.newPostsQueue];
+
+    const mine = this.showMine && this.newPostsQueue.some(p => p.is_owner);
+    this.showMine = false;
+    if (!this.newPostsAvailable) { return; }
+    if (mine) { this.showNewPosts(); }
+    else if (this.canShowNow()) { this.addNewPosts(); }
+  }
+
+  /** the "new posts" button: show them and go to the top */
+  showNewPosts(): void {
+    this.addNewPosts();
+    this.scroller()?.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  private addNewPosts(): void {
+    if (this.tooManyNew) { this.loadPosts(true); return; }
+    this.posts = [...this.newPostsQueue, ...this.posts.filter(p => !this.newPostsQueue.some(n => n.id === p.id))];
     this.newPostsQueue = [];
-    this.newPostsAvailable = false;
+  }
+
+  /** at the top of the page and not writing a comment: adding posts does not move what is being read or typed */
+  private canShowNow(): boolean {
+    const active = document.activeElement as HTMLElement | null;
+    const writing = !!active && this.host.nativeElement.contains(active) && (/^(TEXTAREA|INPUT)$/.test(active.tagName) || active.isContentEditable);
+    return !writing && (this.scroller()?.scrollTop ?? 0) < 150;
+  }
+
+  /** the app shell scrolls .page-content, not the window */
+  private scroller(): HTMLElement | null {
+    return (this.host.nativeElement.closest('.page-content') as HTMLElement | null) || (document.scrollingElement as HTMLElement | null);
+  }
+
+  private unknown(rows: any[]): any[] {
+    const known = new Set([...this.posts, ...this.newPostsQueue].map(p => p.id));
+    return (rows || []).filter(p => !known.has(p.id));
+  }
+
+  private noteNewest(rows: any[]): void {
+    for (const p of rows || []) { if (p.created_at && p.created_at > this.newestAt) { this.newestAt = p.created_at; } }
   }
 
   // ================= REACTIONS =================

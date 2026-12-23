@@ -1,3 +1,9 @@
+/* 5px around the whole form, like the education form */
+:host {
+  display: block;
+  margin: 5px;
+}
+
 /* Skill input fills the dialog on every screen size (the global .full-width class is not loaded in the app) */
 .full-width {
   display: block;
@@ -5,19 +11,10 @@
   min-width: 0;
 }
 
-/* Cancel / Update on the right with space between them */
+/* Save / Update on the right */
 .button-end {
   display: flex;
   justify-content: flex-end;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-/* Phones: the two buttons share the row equally, easy to tap */
-@media (max-width: 600px) {
-  .button-end button {
-    flex: 1 1 0;
-    min-width: 0;
-  }
+  gap: 16px;
+  padding-top: 16px;
 }

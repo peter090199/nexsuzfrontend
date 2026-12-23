@@ -29,6 +29,7 @@ import { SharedRoutinesService } from 'src/app/services/Function/shared-routines
 import { ProfileImageService } from 'src/app/services/Profile/profile-image.service';
 import { filter } from 'rxjs/operators';
 import { _url } from 'src/global-variables';
+import { PublicPostComponent } from '../../Feeds/public-post/public-post.component';
 
 /** public image / video addresses: the shared rule (environment API origin, absolute URLs kept) */
 import { storageUrl } from 'src/app/services/images/storage-url';
@@ -194,6 +195,8 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
   ];
 
   @ViewChild('middleColumn') middleColumn!: ElementRef;
+  /** the feed on this page */
+  @ViewChild(PublicPostComponent) feed?: PublicPostComponent;
   showScrollTop = false;
 
   // scrolling state
@@ -692,6 +695,7 @@ export class HomeUIComponent implements OnInit, AfterViewInit, OnDestroy {
 
     dialogRef.afterClosed().subscribe(() => {
       this.loadUserPost();
+      this.feed?.checkMyNewPost();
     });
   }
 

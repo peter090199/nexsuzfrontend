@@ -1,0 +1,20 @@
+/* 5px around the whole form, like the education form */
+:host {
+  display: block;
+  margin: 5px;
+}
+
+.full-width {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 5px;
+}
+
+/* Save / Update on the right (the global .button-end class is not loaded in the app) */
+.button-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16px;
+  padding-top: 16px;
+}

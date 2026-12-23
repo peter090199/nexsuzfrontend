@@ -145,6 +145,24 @@ describe('InactivityService (30-minute inactivity logout)', () => {
     expect(navigate).toHaveBeenCalled();
   });
 
+  it('waking up after 30 minutes: a mouse move that comes before the timer logs out instead of extending', () => {
+    setIdle(0);
+    service.start();
+    setIdle(IDLE_LIMIT_MS + 60_000);              // the computer slept: no timer ran
+    document.dispatchEvent(new Event('mousemove'));
+    http.expectOne(_url + 'logout').flush({});
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('waking up after 25 minutes: a mouse move shows the warning instead of extending', () => {
+    setIdle(0);
+    service.start();
+    setIdle(IDLE_WARNING_MS + 60_000);
+    document.dispatchEvent(new Event('mousemove'));
+    expect(dialog.openDialogs.length).toBe(1);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('a new sign-in starts a fresh clock', () => {
     sessionStorage.clear();
     setIdle(IDLE_LIMIT_MS * 3);                   // left over from an old visit
